@@ -212,6 +212,8 @@ gradle-app.setting
 /.agents/
 /.devhub/generated.json
 /.devhub/devlog/
+/.devhub/backup/
+/.devhub/eval-cases/
 # <<< devhub generated <<<
 
 # 로컬 업로드 파일 저장소 (file.filePath)
