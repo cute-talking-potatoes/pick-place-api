@@ -24,6 +24,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -52,6 +54,8 @@ import talkingpotatoes.pickplaceapi.file.service.FileMetadataService;
 import talkingpotatoes.pickplaceapi.file.service.FileService;
 import talkingpotatoes.pickplaceapi.file.service.LocalFileStorageService;
 import talkingpotatoes.pickplaceapi.global.exception.AuthException;
+import talkingpotatoes.pickplaceapi.global.exception.ExceptionCode;
+import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.SessionUserPrincipal;
 import talkingpotatoes.pickplaceapi.global.security.SpringSecurityAuditorAware;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
@@ -129,6 +133,9 @@ class PlaceDeleteIntegrationTest {
     @AfterEach
     void tearDown() {
         transactionTemplate.executeWithoutResult(status -> {
+            entityManager.createNativeQuery("DELETE FROM tb_bookmark").executeUpdate();
+            entityManager.createNativeQuery("DELETE FROM tb_place_review").executeUpdate();
+            entityManager.createNativeQuery("DELETE FROM tb_photo").executeUpdate();
             photoFileRepository.deleteAllInBatch();
             userFileRepository.deleteAllInBatch();
             fileRepository.deleteAllInBatch();
@@ -152,6 +159,42 @@ class PlaceDeleteIntegrationTest {
                 () -> assertEquals(0, photoFileRepository.count()),
                 () -> assertEquals(0, fileRepository.count()),
                 () -> saved.paths().forEach(path -> assertFalse(Files.exists(path)))
+        );
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"tb_bookmark", "tb_place_review", "tb_photo"})
+    void 북마크_후기_사진이_참조하는_장소는_삭제되지않고_DB행과_디스크파일이_남아있다(String table) throws IOException {
+        // Given
+        SavedPlace saved = savePlaceWithPhotos(1);
+        insertPlaceReference(table, saved.plSrl());
+
+        // When & Then
+        PlaceException exception = assertThrows(PlaceException.class, () -> placeService.deletePlace(saved.plSrl()));
+        assertAll(
+                () -> assertEquals(ExceptionCode.ERR_PLACE_HAS_REFERENCES.name(), exception.getCode()),
+                () -> assertTrue(placeRepository.findById(saved.plSrl()).isPresent()),
+                () -> assertEquals(1, photoFileRepository.count()),
+                () -> assertEquals(1, fileRepository.count()),
+                () -> assertTrue(Files.exists(saved.paths().get(0)))
+        );
+    }
+
+    @Test
+    void 장소수정시_선택항목을_빈문자열로보내면_DB에서_값이_지워진다() throws IOException {
+        // Given
+        SavedPlace saved = savePlaceWithPhotos(0);
+
+        // When
+        placeService.updatePlace(saved.plSrl(), new PlaceRequest(null, "", null, "", null, null, null), List.of());
+
+        // Then
+        Place updated = placeRepository.findById(saved.plSrl()).orElseThrow();
+        assertAll(
+                () -> assertEquals("경복궁", updated.getPlNm()),
+                () -> assertNull(updated.getPlDesc()),
+                () -> assertEquals("서울 종로구 사직로 161 경복궁", updated.getPlAddr1()),
+                () -> assertNull(updated.getPlAddr2())
         );
     }
 
@@ -305,6 +348,14 @@ class PlaceDeleteIntegrationTest {
 
         assertEquals(WRITER_ID, placeRepository.findById(plSrl).orElseThrow().getCreatedBy()); // 감사 필드로 작성자 기록
         return new SavedPlace(plSrl, paths);
+    }
+
+    // 북마크·후기·사진은 아직 생성 API가 없어 장소 FK만 채운 행을 직접 넣는다
+    private void insertPlaceReference(String table, Long plSrl) {
+        transactionTemplate.executeWithoutResult(status -> entityManager
+                .createNativeQuery("INSERT INTO " + table + " (pl_srl) VALUES (:plSrl)")
+                .setParameter("plSrl", plSrl)
+                .executeUpdate());
     }
 
     private PlaceRequest createRequest(String name) {

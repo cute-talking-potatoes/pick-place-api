@@ -158,23 +158,37 @@ class PlaceTest {
     }
 
     @Test
-    void 장소수정시_빈장소명이면_기존값을_유지한다() {
+    void 장소수정시_빈장소명이면_예외가발생한다() {
         Place place = new Place(new PlaceRequest(
                 "경복궁", "기존 설명", "서울 종로구 사직로 161 경복궁", "", "03045", 37.5786111111, 126.9772222222
         ));
         PlaceRequest updateRequest = new PlaceRequest(
-                " ", "수정 설명", "서울 종로구 율곡로 99", "", "03072", 37.5794444444, 126.9911111111
+                " ", null, null, null, null, null, null
+        );
+
+        assertThrows(PlaceException.class, () -> place.updatePlace(updateRequest));
+        assertEquals("경복궁", place.getPlNm());
+    }
+
+    @Test
+    void 장소수정시_선택항목이_빈문자열이면_값을_지운다() {
+        Place place = new Place(new PlaceRequest(
+                "경복궁", "기존 설명", "서울 종로구 사직로 161 경복궁", "상세", "03045", 37.5786111111, 126.9772222222
+        ));
+        PlaceRequest updateRequest = new PlaceRequest(
+                null, "", "", " ", "", null, null
         );
 
         place.updatePlace(updateRequest);
+
         assertAll(
                 () -> assertEquals("경복궁", place.getPlNm()),
-                () -> assertEquals("수정 설명", place.getPlDesc()),
-                () -> assertEquals("서울 종로구 율곡로 99", place.getPlAddr1()),
-                () -> assertEquals("", place.getPlAddr2()),
-                () -> assertEquals("03072", place.getPlCd()),
-                () -> assertEquals(37.5794444444, place.getPlLat()),
-                () -> assertEquals(126.9911111111, place.getPlLng())
+                () -> assertNull(place.getPlDesc()),
+                () -> assertNull(place.getPlAddr1()),
+                () -> assertNull(place.getPlAddr2()),
+                () -> assertNull(place.getPlCd()),
+                () -> assertEquals(37.5786111111, place.getPlLat()),
+                () -> assertEquals(126.9772222222, place.getPlLng())
         );
     }
 }

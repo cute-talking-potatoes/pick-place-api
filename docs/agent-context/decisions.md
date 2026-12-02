@@ -2,6 +2,14 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-02 — PR #17 리뷰 대응: 참조 있는 장소 삭제 거부, PATCH 빈 문자열 삭제 (pr17-review-fixes)
+
+- 배경: PR #17 리뷰(naayoung) P2 두 건. 북마크가 연결된 장소 삭제가 FK 위반으로 롤백되고, 장소 수정에서 선택 항목을 빈 문자열로 보내도 기존 값이 남았다.
+- 결정: 장소를 참조하는 tb_bookmark·tb_place_review·tb_photo가 있으면 삭제를 거부하고 409 `ERR_PLACE_HAS_REFERENCES`로 응답한다(사용자 결정, 확인은 장소 행 쓰기 락·작성자 권한 확인 뒤). PATCH는 null=변경 없음, 선택 항목 빈 문자열=값 삭제(null 저장), 장소명 빈 문자열=`ERR_PLACE_INVALID_TITLE`.
+- 고려한 대안: 연관 데이터 함께 삭제(다른 사용자의 북마크·후기가 사라져 기각), 논리 삭제(스키마 변경 필요·HIGH, 추후 검토).
+- 영향과 후속 작업: 프론트는 장소 삭제의 409를 처리해야 한다. minor 남음 — 컨트롤러 409 계약 테스트 없음(F1), 생성 시 빈 값은 ""·수정 시 null로 표현이 다름(F2).
+- 관련 task_id와 증거 경로: `pr17-review-fixes` — `docs/agent-context/evidence/pr17-review-fixes/` (MEDIUM, GATE: PASSED, user-approval approved)
+
 ## 2026-11-03 — 장소 등록 응답 plSrl·사진 개별 삭제 API (place-photo-manage)
 
 - 배경: 알려진 이슈 #8(등록 응답에 생성 ID 없음), #19(사진 개별 삭제 API 없음).

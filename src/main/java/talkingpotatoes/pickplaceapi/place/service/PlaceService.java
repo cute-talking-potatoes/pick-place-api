@@ -74,6 +74,7 @@ public class PlaceService {
      * 장소 삭제
      * <pre>
      *  - 작성자 권한을 먼저 확인한다.
+     *  - 북마크·후기·사진(tb_bookmark, tb_place_review, tb_photo)이 장소를 참조하면 삭제하지 않는다. (ERR_PLACE_HAS_REFERENCES)
      *  - 장소 사진(tb_photo_file)과 파일(tb_file) 행을 삭제한 뒤 장소를 삭제한다.
      *  - 디스크 파일은 트랜잭션 커밋 이후에만 삭제된다. (롤백 시 유지)
      *  - 장소 행을 쓰기 락으로 조회해 동시에 실행되는 사진 추가(updatePlace)와 직렬화한다.
@@ -83,6 +84,9 @@ public class PlaceService {
     public void deletePlace(Long plSrl) {
         Place place = getPlaceForUpdate(plSrl);
         userInfoProvider.checkUserAuthorization(place.getCreatedBy()); // 작성자와 수정자가 동일한지 확인
+        if (placeRepository.hasReferences(place)) {
+            throw new PlaceException(ERR_PLACE_HAS_REFERENCES);
+        }
         fileService.deletePlacePhotos(place); // 장소 사진·파일 정리 (FK 참조 행을 먼저 삭제)
         placeRepository.delete(place);
     }

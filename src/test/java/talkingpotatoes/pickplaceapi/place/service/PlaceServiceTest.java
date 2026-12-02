@@ -3,6 +3,7 @@ package talkingpotatoes.pickplaceapi.place.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_AUTH_ACCESS_DENIED;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_HAS_REFERENCES;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_NOT_FOUND;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_PHOTO_NOT_FOUND;
 
@@ -201,12 +202,27 @@ class PlaceServiceTest {
         // When
         placeService.deletePlace(1L);
 
-        // Then - 권한 확인 → 사진·파일 정리 → 장소 삭제 순서로 수행된다
+        // Then - 권한 확인 → 참조 데이터 확인 → 사진·파일 정리 → 장소 삭제 순서로 수행된다
         InOrder inOrder = inOrder(userInfoProvider, fileService, placeRepository);
         inOrder.verify(userInfoProvider).checkUserAuthorization(WRITER_ID);
+        inOrder.verify(placeRepository).hasReferences(place);
         inOrder.verify(fileService).deletePlacePhotos(place);
         inOrder.verify(placeRepository).delete(place);
         then(placeRepository).should(never()).findById(any()); // 락 없는 조회를 쓰지 않는다
+    }
+
+    @Test
+    void 북마크_후기_사진이_참조하는_장소를_삭제하면_예외가발생한다() {
+        // Given
+        Place place = createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
+        given(placeRepository.findByIdForUpdate(1L)).willReturn(Optional.of(place));
+        given(placeRepository.hasReferences(place)).willReturn(true);
+
+        // When & Then
+        PlaceException exception = assertThrows(PlaceException.class, () -> placeService.deletePlace(1L));
+        assertEquals(ERR_PLACE_HAS_REFERENCES.name(), exception.getCode());
+        then(fileService).should(never()).deletePlacePhotos(any());
+        then(placeRepository).should(never()).delete(any(Place.class));
     }
 
     @Test

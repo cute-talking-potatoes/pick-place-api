@@ -77,11 +77,15 @@ public class Place extends BaseEntity {
     }
 
     public void validCheck(PlaceRequest request) {
-        if (request.getPlNm() == null || request.getPlNm().isBlank()) { // TODO: 글자수도 여기서 넣기 or 요청에서 검증하기?
-            throw new PlaceException(ExceptionCode.ERR_PLACE_INVALID_TITLE);
-        }
+        validTitle(request.getPlNm());
         isValidLatitude(request.getPlLat());
         isValidLongitude(request.getPlLng());
+    }
+
+    private static void validTitle(String plNm) {
+        if (plNm == null || plNm.isBlank()) { // TODO: 글자수도 여기서 넣기 or 요청에서 검증하기?
+            throw new PlaceException(ExceptionCode.ERR_PLACE_INVALID_TITLE);
+        }
     }
 
     public static void isValidLatitude(Double latitude) {
@@ -96,21 +100,30 @@ public class Place extends BaseEntity {
         }
     }
 
+    /**
+     * 장소 수정 (PATCH)
+     * <pre>
+     *  - null은 변경 없음이다.
+     *  - 장소명은 필수라 빈 문자열이면 ERR_PLACE_INVALID_TITLE.
+     *  - 선택 항목(설명·주소·상세주소·우편번호)은 빈 문자열이면 값을 지운다. (null로 저장)
+     * </pre>
+     */
     public void updatePlace(PlaceRequest request) {
-        if (request.getPlNm() != null && !request.getPlNm().isBlank()) {
+        if (request.getPlNm() != null) {
+            validTitle(request.getPlNm());
             this.plNm = request.getPlNm();
         }
-        if (request.getPlDesc() != null && !request.getPlDesc().isBlank()) {
-            this.plDesc = request.getPlDesc();
+        if (request.getPlDesc() != null) {
+            this.plDesc = blankToNull(request.getPlDesc());
         }
-        if (request.getPlAddr1() != null && !request.getPlAddr1().isBlank()) {
-            this.plAddr1 = request.getPlAddr1();
+        if (request.getPlAddr1() != null) {
+            this.plAddr1 = blankToNull(request.getPlAddr1());
         }
-        if (request.getPlAddr2() != null && !request.getPlAddr2().isBlank()) {
-            this.plAddr2 = request.getPlAddr2();
+        if (request.getPlAddr2() != null) {
+            this.plAddr2 = blankToNull(request.getPlAddr2());
         }
-        if (request.getPlCd() != null && !request.getPlCd().isBlank()) {
-            this.plCd = request.getPlCd();
+        if (request.getPlCd() != null) {
+            this.plCd = blankToNull(request.getPlCd());
         }
         if (request.getPlLat() != null) {
             isValidLatitude(request.getPlLat());
@@ -120,5 +133,9 @@ public class Place extends BaseEntity {
             isValidLongitude(request.getPlLng());
             this.plLng = request.getPlLng();
         }
+    }
+
+    private static String blankToNull(String value) {
+        return value.isBlank() ? null : value;
     }
 }

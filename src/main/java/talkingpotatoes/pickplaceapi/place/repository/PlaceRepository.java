@@ -39,4 +39,21 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Place p WHERE p.plSrl = :plSrl")
     Optional<Place> findByIdForUpdate(@Param("plSrl") Long plSrl);
+
+    /**
+     * 장소를 참조하는 북마크·후기·사진(tb_bookmark, tb_place_review, tb_photo)이 하나라도 있는지 확인한다.
+     * <pre>
+     *  - 참조 데이터가 있는 장소는 삭제하지 않는다. (PlaceService.deletePlace)
+     * </pre>
+     */
+    @Query("""
+                SELECT CASE WHEN
+                    EXISTS (SELECT 1 FROM Bookmark b WHERE b.place = :place)
+                    OR EXISTS (SELECT 1 FROM PlaceReview r WHERE r.place = :place)
+                    OR EXISTS (SELECT 1 FROM Photo ph WHERE ph.place = :place)
+                THEN true ELSE false END
+                FROM Place p
+                WHERE p = :place
+            """)
+    boolean hasReferences(@Param("place") Place place);
 }
