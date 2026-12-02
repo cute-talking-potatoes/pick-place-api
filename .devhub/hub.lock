@@ -2,9 +2,9 @@
 repo: git@github.com:pjh5365/dev-agent-hub.git
 mode: latest
 ref: null
-resolved_sha: b54178d2f3dc96b466c69a5b7d49f379277c0778
+resolved_sha: 3be340e78ffd3449f9c070579712b74444df3df6
 platforms:
 - claude
 - codex
-last_sync: '2026-12-01T12:19:19+00:00'
+last_sync: '2026-12-02T12:35:01+00:00'
 devlog_name: pick-place-api
