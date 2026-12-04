@@ -1,0 +1,10 @@
+# Managed by devhub. Commit this file; change it with `devhub pin <ref>` or `devhub update --latest`.
+repo: git@github.com:pjh5365/dev-agent-hub.git
+mode: latest
+ref: null
+resolved_sha: 3be340e78ffd3449f9c070579712b74444df3df6
+platforms:
+- claude
+- codex
+last_sync: '2026-12-02T12:35:01+00:00'
+devlog_name: pick-place-api

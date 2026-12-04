@@ -1,0 +1,59 @@
+{
+  "activity_key": "635d1aa3dd0ee8633419513c2a722d7809dda0d593ec0f87d7924b4d17df359a",
+  "approval_ready": true,
+  "checks": {
+    "api-contract-tests": "passed",
+    "build": "passed",
+    "dependency-scan": "passed",
+    "findings": "passed",
+    "integration-tests": "passed",
+    "lint": "passed",
+    "risk-floor": "passed",
+    "unit-tests": "passed",
+    "user-approval": "approved"
+  },
+  "conditional": [],
+  "evaluated_at": "2026-12-02T12:51:47+00:00",
+  "findings": [
+    {
+      "id": "F1",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "confirmed"
+    },
+    {
+      "id": "F2",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "confirmed"
+    }
+  ],
+  "logs": {
+    "api-contract-tests": "api-contract-tests.20261202T124146Z-86aabc.log",
+    "build": "build.20261202T124122Z-8c9f96.log",
+    "dependency-scan": "dependency-scan.20261202T124041Z-d1a9d6.log",
+    "integration-tests": "integration-tests.20261202T124210Z-91e97d.log",
+    "lint": "lint.20261202T124157Z-c99561.log",
+    "unit-tests": "unit-tests.20261202T124139Z-2067e4.log"
+  },
+  "not_applicable": {},
+  "risk_floor": {
+    "base": "round 0 2026-12-02T12:36:58+00:00 @ cb3c6d79c2d4",
+    "before_round0": 0,
+    "excluded": 0,
+    "reason": null,
+    "reasons": [],
+    "state": "judged",
+    "tier": "LOW",
+    "warnings": [
+      "ignored in 위험 경로: \"없음\"",
+      "ignored in 위험 경로: \"없음(JPA 엔티티 변경 `**/domain/**`은 스키마에 영향)\"",
+      "ignored in 위험 경로: \"파일 업로드 `file/**\""
+    ]
+  },
+  "status": "PASSED",
+  "task_id": "pr17-review-fixes",
+  "tier": "MEDIUM",
+  "waive_reason": null,
+  "waived": []
+}

@@ -2,6 +2,7 @@ package talkingpotatoes.pickplaceapi.file.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.*;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -12,21 +13,26 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
-import org.mockito.InjectMocks;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import talkingpotatoes.pickplaceapi.file.domain.FileType;
 import talkingpotatoes.pickplaceapi.file.domain.entity.File;
 import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
 import talkingpotatoes.pickplaceapi.file.domain.entity.UserFile;
@@ -34,8 +40,11 @@ import talkingpotatoes.pickplaceapi.file.domain.prop.FileProp;
 import talkingpotatoes.pickplaceapi.file.repository.FileRepository;
 import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
 import talkingpotatoes.pickplaceapi.file.repository.UserFileRepository;
+import talkingpotatoes.pickplaceapi.global.exception.ExceptionCode;
 import talkingpotatoes.pickplaceapi.global.exception.FileException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
+import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
 import talkingpotatoes.pickplaceapi.user.domain.entity.User;
 
 /**
@@ -49,7 +58,18 @@ class FileServiceTest {
     private static final String CURRENT_USER_ID = "CURRENT_USER";
     private static final String OTHER_USER_ID = "OTHER_USER";
 
-    @InjectMocks
+    private static final byte[] PNG_BYTES = {
+        (byte)0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52
+    };
+    private static final byte[] JPEG_BYTES = {
+        (byte)0xFF, (byte)0xD8, (byte)0xFF, (byte)0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01
+    };
+    private static final byte[] GIF_BYTES = {'G', 'I', 'F', '8', '9', 'a', 0x01, 0x00, 0x01, 0x00, 0x00, 0x00};
+    private static final byte[] WEBP_BYTES = {
+        'R', 'I', 'F', 'F', 0x24, 0x00, 0x00, 0x00, 'W', 'E', 'B', 'P', 'V', 'P', '8', ' '
+    };
+    private static final byte[] TEXT_BYTES = "this is not an image".getBytes(StandardCharsets.UTF_8);
+
     private FileService fileService;
 
     @Mock
@@ -68,6 +88,27 @@ class FileServiceTest {
 
     User user = createMockUser(CURRENT_USER_ID);
 
+    @BeforeEach
+    void setUpFileService() {
+        LocalFileStorageService localFileStorageService = new LocalFileStorageService(fileProp);
+        FileMetadataService fileMetadataService = new FileMetadataService(
+                userInfoProvider,
+                fileRepository,
+                photoFileRepository,
+                userFileRepository
+        );
+        FileDownloadService fileDownloadService = new FileDownloadService(localFileStorageService);
+
+        fileService = new FileService(
+                fileProp,
+                userInfoProvider,
+                fileRepository,
+                localFileStorageService,
+                fileMetadataService,
+                fileDownloadService,
+                photoFileRepository
+        );
+    }
 
     private File createFileEntity(String path, String name, String uuid, long seq, String userId) {
         return File.builder()
@@ -92,6 +133,12 @@ class FileServiceTest {
                 .build();
     }
 
+    private Place createPlaceEntity() {
+        PlaceRequest request = new PlaceRequest("경복궁", "", "서울 종로구 사직로 161 경복궁", "", "03045", 37.5786111111,
+                126.9772222222);
+        return new Place(request);
+    }
+
     private User createMockUser(String userId) {
         User user = mock(User.class);
         given(user.getUserId()).willReturn(userId);
@@ -101,6 +148,11 @@ class FileServiceTest {
     void setup() {
         given(fileProp.getFilePath()).willReturn(tempDir.toString());
         given(fileProp.getFileTypes()).willReturn(List.of(".jpg", ".png"));
+    }
+
+    void setupPhoto() {
+        given(fileProp.getFilePath()).willReturn(tempDir.toString());
+        given(fileProp.getImageTypes()).willReturn(List.of(".jpg", ".jpeg", ".png", ".gif", ".webp"));
     }
 
     void setupCurrentUser() {
@@ -128,18 +180,18 @@ class FileServiceTest {
     @Test
     void 새로운UUID로_사진파일업로드에_성공한다() {
         // Given
-        setup();
+        setupPhoto();
         setupCurrentUser();
 
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "test.jpg",
                 "image/jpeg",
-                "data".getBytes(StandardCharsets.UTF_8)
+                JPEG_BYTES
         );
 
         // When
-        fileService.upload(List.of(file), FileType.PHOTO);
+        executeInTransaction(() -> fileService.uploadPhoto(List.of(file), createPlaceEntity()));
 
         // Then
         verify(fileRepository).save(argThat(f ->
@@ -167,7 +219,7 @@ class FileServiceTest {
         );
 
         // When
-        fileService.upload(List.of(file), FileType.USER);
+        executeInTransaction(() -> fileService.upload(List.of(file)));
 
         // Then
         verify(fileRepository).save(argThat(f ->
@@ -182,7 +234,7 @@ class FileServiceTest {
     }
 
     @Test
-    void 유효하지않은확장자로_파일업로드요청시_파일업로드에_실패한다() {
+    void 유효하지않은확장자로_파일업로드요청시_파일업로드에_실패한다() throws IOException {
         // Given
         setup();
 
@@ -194,8 +246,9 @@ class FileServiceTest {
         );
 
         // When & Then
-        assertThrows(FileException.class, () -> fileService.upload(List.of(file), FileType.PHOTO));
+        assertThrows(FileException.class, () -> executeInTransaction(() -> fileService.upload(List.of(file))));
 
+        assertEquals(0, countEntries(tempDir)); // 검증 실패 시 UUID 디렉토리도 만들지 않는다
         verify(fileRepository, never()).save(any(File.class));
         verify(photoFileRepository, never()).save(any(PhotoFile.class));
         verify(userFileRepository, never()).save(any(UserFile.class));
@@ -204,8 +257,7 @@ class FileServiceTest {
     @Test
     void 여러파일업로드중_유효하지않은확장자가있으면_이미저장된_물리파일을_삭제한다() throws IOException {
         // Given
-        setup();
-        setupCurrentUser();
+        setup(); // 모든 파일 검증이 디스크 쓰기 전에 끝나므로 첫 파일도 저장되지 않는다
 
         MockMultipartFile successFile = new MockMultipartFile(
                 "file",
@@ -224,10 +276,35 @@ class FileServiceTest {
         // When & Then
         assertThrows(
                 FileException.class,
-                () -> fileService.upload(List.of(successFile, failFile), FileType.PHOTO)
+                () -> executeInTransaction(() -> fileService.upload(List.of(successFile, failFile)))
         );
 
+        assertEquals(0, countEntries(tempDir));
+        verify(fileRepository, never()).save(any(File.class));
+    }
+
+    @Test
+    void 메타데이터저장에_실패하면_이미저장된_물리파일을_삭제한다() throws IOException {
+        // Given
+        setup();
+        setupCurrentUser();
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "test.jpg",
+                "image/jpeg",
+                "data".getBytes(StandardCharsets.UTF_8)
+        );
+
+        given(fileRepository.save(any(File.class))).willThrow(new RuntimeException("DB 저장 실패"));
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> executeInTransaction(() -> fileService.upload(List.of(file))));
+
         assertEquals(0, countRegularFiles(tempDir));
+        assertEquals(0, countEntries(tempDir)); // 롤백 시 빈 UUID 디렉토리도 정리된다
+        verify(userFileRepository, never()).save(any(UserFile.class));
+        verify(photoFileRepository, never()).save(any(PhotoFile.class));
     }
 
     /**
@@ -257,7 +334,7 @@ class FileServiceTest {
         );
 
         // When
-        fileService.update(List.of(file), FileType.USER, uuid);
+        executeInTransaction(() -> fileService.update(List.of(file), uuid));
 
         // Then
         verify(fileRepository).save(argThat(f ->
@@ -282,9 +359,10 @@ class FileServiceTest {
 
         // When & Then
         assertAll(
-                () -> assertThrows(FileException.class, () -> fileService.update(List.of(file), FileType.USER, null)),
-                () -> assertThrows(FileException.class, () -> fileService.update(List.of(file), FileType.USER, " ")),
-                () -> assertThrows(FileException.class, () -> fileService.update(List.of(file), FileType.USER, "invalid-uuid"))
+                () -> assertThrows(FileException.class, () -> fileService.update(List.of(file), null)),
+                () -> assertThrows(FileException.class, () -> fileService.update(List.of(file), " ")),
+                () -> assertThrows(FileException.class,
+                        () -> fileService.update(List.of(file), "invalid-uuid"))
         );
 
         verify(fileRepository, never()).findByUUID(any());
@@ -306,7 +384,7 @@ class FileServiceTest {
         );
 
         // When & Then
-        assertThrows(FileException.class, () -> fileService.update(List.of(file), FileType.USER, uuid));
+        assertThrows(FileException.class, () -> fileService.update(List.of(file), uuid));
 
         verify(fileRepository, never()).save(any(File.class));
         verify(userFileRepository, never()).save(any(UserFile.class));
@@ -332,7 +410,7 @@ class FileServiceTest {
         );
 
         // When & Then
-        assertThrows(FileException.class, () -> fileService.update(List.of(file), FileType.USER, uuid));
+        assertThrows(FileException.class, () -> fileService.update(List.of(file), uuid));
 
         verify(fileRepository, never()).save(any(File.class));
         verify(userFileRepository, never()).save(any(UserFile.class));
@@ -489,10 +567,14 @@ class FileServiceTest {
         assertTrue(headers.getFirst(HttpHeaders.CONTENT_DISPOSITION).endsWith(".zip\""));
         assertEquals(String.valueOf(resource.contentLength()), headers.getFirst(HttpHeaders.CONTENT_LENGTH));
 
+        Path tempZipPath = resource.getFile().toPath();
+        assertTrue(Files.exists(tempZipPath));
+
         Map<String, String> zipContents = readZipContents(resource);
 
         assertEquals("data1", zipContents.get("a.jpg"));
         assertEquals("data2", zipContents.get("b.jpg"));
+        assertFalse(Files.exists(tempZipPath));
     }
 
     @Test
@@ -521,6 +603,28 @@ class FileServiceTest {
 
         assertEquals("data1", zipContents.get("same.jpg"));
         assertEquals("data2", zipContents.get("same(1).jpg"));
+    }
+
+    @Test
+    void ZIP파일생성중_실패하면_임시파일을_삭제한다() throws IOException {
+        // Given
+        String uuid = UUID.randomUUID().toString();
+
+        Path filePath = tempDir.resolve("a.jpg");
+        Path missingPath = tempDir.resolve("missing.jpg");
+
+        Files.write(filePath, "data".getBytes(StandardCharsets.UTF_8));
+
+        File f1 = createFileEntity(filePath.toString(), "a.jpg", uuid, 1);
+        File f2 = createFileEntity(missingPath.toString(), "missing.jpg", uuid, 2);
+
+        given(fileRepository.findByUUIDAndFileSeq(uuid, List.of(1L, 2L))).willReturn(List.of(f1, f2));
+
+        HttpHeaders headers = new HttpHeaders();
+
+        // When & Then
+        assertThrows(FileException.class, () -> fileService.download(uuid, List.of(1L, 2L), headers));
+        assertTrue(findTempZipFiles(uuid).isEmpty());
     }
 
     @Test
@@ -584,10 +688,436 @@ class FileServiceTest {
         assertThrows(FileException.class, () -> fileService.download(uuid, List.of(1L), headers));
     }
 
+    /**
+     * =========================
+     * uploadPhoto() / updatePhoto() - 장소 사진 이미지 검증 테스트
+     * =========================
+     */
+
+    static Stream<Arguments> invalidPhotoFiles() {
+        return Stream.of(
+                Arguments.of("텍스트 확장자", "memo.txt", TEXT_BYTES, ERR_FILE_EXTENSION_NOT_MATCH),
+                Arguments.of("PDF 확장자", "doc.pdf", "%PDF-1.7".getBytes(StandardCharsets.US_ASCII),
+                        ERR_FILE_EXTENSION_NOT_MATCH),
+                Arguments.of("확장자 없음", "noextension", PNG_BYTES, ERR_FILE_EXTENSION_NOT_MATCH),
+                Arguments.of("png 확장자에 텍스트 내용", "fake.png", TEXT_BYTES, ERR_FILE_INVALID_IMAGE),
+                Arguments.of("빈 png 파일", "empty.png", new byte[0], ERR_FILE_INVALID_IMAGE),
+                Arguments.of("시그니처보다 짧은 파일", "short.png", new byte[] {(byte)0x89, 0x50}, ERR_FILE_INVALID_IMAGE),
+                Arguments.of("png 확장자에 jpeg 내용", "mismatch.png", JPEG_BYTES, ERR_FILE_INVALID_IMAGE),
+                Arguments.of("jpg 확장자에 png 내용", "mismatch.jpg", PNG_BYTES, ERR_FILE_INVALID_IMAGE)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidPhotoFiles")
+    void 이미지가아닌파일로_장소사진업로드시_거부된다(String caseName, String filename, byte[] content,
+            ExceptionCode expectedCode) throws IOException {
+        // Given
+        setupPhoto();
+        MockMultipartFile file = new MockMultipartFile("file", filename, "image/png", content);
+
+        // When
+        FileException exception = assertThrows(FileException.class,
+                () -> executeInTransaction(() -> fileService.uploadPhoto(List.of(file), createPlaceEntity())));
+
+        // Then
+        assertEquals(expectedCode.name(), exception.getCode());
+        assertEquals(0, countEntries(tempDir)); // 파일도, UUID 디렉토리도 남지 않는다
+        verify(fileRepository, never()).save(any(File.class));
+        verify(photoFileRepository, never()).save(any(PhotoFile.class));
+    }
+
+    static Stream<Arguments> validPhotoFiles() {
+        return Stream.of(
+                Arguments.of("photo.png", PNG_BYTES),
+                Arguments.of("photo.jpg", JPEG_BYTES),
+                Arguments.of("photo.jpeg", JPEG_BYTES),
+                Arguments.of("PHOTO.PNG", PNG_BYTES),
+                Arguments.of("Photo.JpG", JPEG_BYTES),
+                Arguments.of("photo.gif", GIF_BYTES),
+                Arguments.of("photo.webp", WEBP_BYTES)
+        );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("validPhotoFiles")
+    void 정상이미지파일은_장소사진업로드에_성공한다(String filename, byte[] content) {
+        // Given
+        setupPhoto();
+        setupCurrentUser();
+        MockMultipartFile file = new MockMultipartFile("file", filename, "image/png", content);
+
+        // When
+        executeInTransaction(() -> fileService.uploadPhoto(List.of(file), createPlaceEntity()));
+
+        // Then
+        verify(fileRepository).save(argThat(f ->
+                f.getFileNm().equals(filename) && Files.exists(Path.of(f.getFileSrc()))
+        ));
+        verify(photoFileRepository).save(any(PhotoFile.class));
+    }
+
+    @Test
+    void 이미지화이트리스트가_설정되지않으면_장소사진업로드를_거부한다() {
+        // Given
+        given(fileProp.getFilePath()).willReturn(tempDir.toString());
+        given(fileProp.getImageTypes()).willReturn(null);
+        MockMultipartFile file = new MockMultipartFile("file", "photo.png", "image/png", PNG_BYTES);
+
+        // When & Then
+        FileException exception = assertThrows(FileException.class,
+                () -> executeInTransaction(() -> fileService.uploadPhoto(List.of(file), createPlaceEntity())));
+        assertEquals(ERR_FILE_EXTENSION_NOT_MATCH.name(), exception.getCode());
+    }
+
+    @Test
+    void 장소사진추가업로드도_이미지가아니면_거부된다() throws IOException {
+        // Given
+        setupPhoto();
+        setupCurrentUserId();
+        String uuid = UUID.randomUUID().toString();
+        File existing = createFileEntity("dummy", "old.jpg", uuid, 1, CURRENT_USER_ID);
+        given(fileRepository.findByUUID(uuid)).willReturn(List.of(existing));
+        MockMultipartFile file = new MockMultipartFile("file", "memo.txt", "text/plain", TEXT_BYTES);
+
+        // When & Then
+        assertThrows(FileException.class,
+                () -> executeInTransaction(() -> fileService.updatePhoto(List.of(file), uuid, createPlaceEntity())));
+        assertEquals(0, countRegularFiles(tempDir));
+        verify(fileRepository, never()).save(any(File.class));
+    }
+
+    @Test
+    void 일반파일업로드는_이미지검증없이_기존화이트리스트를_따른다() {
+        // Given - 일반 업로드는 file.fileTypes만 확인하고 내용은 검사하지 않는다
+        given(fileProp.getFilePath()).willReturn(tempDir.toString());
+        given(fileProp.getFileTypes()).willReturn(List.of(".txt"));
+        setupCurrentUser();
+        MockMultipartFile file = new MockMultipartFile("file", "memo.txt", "text/plain", TEXT_BYTES);
+
+        // When
+        executeInTransaction(() -> fileService.upload(List.of(file)));
+
+        // Then
+        verify(fileRepository).save(argThat(f -> f.getFileNm().equals("memo.txt")));
+        verify(userFileRepository).save(any(UserFile.class));
+        verify(fileProp, never()).getImageTypes();
+    }
+
+    @Test
+    void 여러사진업로드중_두번째가이미지가아니면_첫번째파일도_디렉토리도_남지않는다() throws IOException {
+        // Given
+        setupPhoto();
+        MockMultipartFile valid = new MockMultipartFile("file", "ok.png", "image/png", PNG_BYTES);
+        MockMultipartFile invalid = new MockMultipartFile("file", "fake.png", "image/png", TEXT_BYTES);
+
+        // When & Then
+        assertThrows(FileException.class, () -> executeInTransaction(
+                () -> fileService.uploadPhoto(List.of(valid, invalid), createPlaceEntity())));
+        assertEquals(0, countEntries(tempDir));
+        verify(fileRepository, never()).save(any(File.class));
+        verify(photoFileRepository, never()).save(any(PhotoFile.class));
+    }
+
+    @Test
+    void 여러사진업로드중_두번째메타데이터저장에_실패하면_첫번째물리파일과_디렉토리가_정리된다() throws IOException {
+        // Given
+        setupPhoto();
+        setupCurrentUser();
+        MockMultipartFile first = new MockMultipartFile("file", "first.png", "image/png", PNG_BYTES);
+        MockMultipartFile second = new MockMultipartFile("file", "second.jpg", "image/jpeg", JPEG_BYTES);
+        given(fileRepository.save(any(File.class)))
+                .willAnswer(invocation -> invocation.getArgument(0))
+                .willThrow(new RuntimeException("DB 저장 실패"));
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> executeInTransaction(
+                () -> fileService.uploadPhoto(List.of(first, second), createPlaceEntity())));
+        verify(fileRepository, times(2)).save(any(File.class)); // 첫 파일은 실제로 저장된 뒤 롤백됐다
+        assertEquals(0, countEntries(tempDir));
+    }
+
+    @Test
+    void 기존디렉토리에_추가업로드가_롤백되면_기존파일과_디렉토리는_유지된다() throws IOException {
+        // Given
+        setupPhoto();
+        setupCurrentUserId();
+        setupCurrentUser();
+        String uuid = UUID.randomUUID().toString();
+        Path existingDir = Files.createDirectories(tempDir.resolve(uuid));
+        Path existingFile = Files.write(existingDir.resolve(uuid + "_1"), PNG_BYTES);
+        File existing = createFileEntity(existingFile.toString(), "old.png", uuid, 1, CURRENT_USER_ID);
+        given(fileRepository.findByUUID(uuid)).willReturn(List.of(existing));
+        given(fileRepository.save(any(File.class))).willThrow(new RuntimeException("DB 저장 실패"));
+        MockMultipartFile file = new MockMultipartFile("file", "new.png", "image/png", PNG_BYTES);
+
+        // When & Then
+        assertThrows(RuntimeException.class, () -> executeInTransaction(
+                () -> fileService.updatePhoto(List.of(file), uuid, createPlaceEntity())));
+        assertTrue(Files.exists(existingFile));
+        assertFalse(Files.exists(existingDir.resolve(uuid + "_2")));
+    }
+
+    @Test
+    void 트랜잭션밖에서_업로드하면_검증전에_실패하고_디렉토리를_만들지않는다() throws IOException {
+        // Given
+        MockMultipartFile file = new MockMultipartFile("file", "ok.png", "image/png", PNG_BYTES);
+
+        // When & Then
+        FileException exception = assertThrows(FileException.class,
+                () -> fileService.uploadPhoto(List.of(file), createPlaceEntity()));
+        assertEquals(ERR_FILE_SAVE_INCORRECT_TRANSACTION.name(), exception.getCode());
+        assertEquals(0, countEntries(tempDir));
+    }
+
+    /**
+     * =========================
+     * deletePlacePhotos() - 장소 사진 정리 테스트
+     * =========================
+     */
+
+    @Test
+    void 장소사진삭제시_DB행은_즉시삭제되고_물리파일은_커밋후에_삭제된다() throws IOException {
+        // Given
+        Place place = createPlaceEntity();
+        Path photo1 = writeFile("photo1");
+        Path photo2 = writeFile("photo2");
+        File file1 = createPhotoFileEntity(1L, photo1, "photo1.jpg");
+        File file2 = createPhotoFileEntity(2L, photo2, "photo2.jpg");
+        given(photoFileRepository.findByPlaceWithFile(place))
+                .willReturn(List.of(createPhotoFile(file1, place), createPhotoFile(file2, place)));
+
+        // When
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            fileService.deletePlacePhotos(place);
+
+            // Then - 커밋 전에는 물리 파일이 남아있다
+            assertTrue(Files.exists(photo1));
+            assertTrue(Files.exists(photo2));
+            verify(userFileRepository).deleteAllByFileSrlIn(List.of(1L, 2L));
+            verify(photoFileRepository).deleteAllByFileSrlIn(List.of(1L, 2L));
+            verify(fileRepository).deleteAllByFileSrlIn(List.of(1L, 2L)); // 파일당 개별 삭제가 아닌 일괄 삭제
+            verify(fileRepository, never()).delete(any(File.class));
+        } finally {
+            completeTransaction(TransactionSynchronization.STATUS_COMMITTED);
+        }
+
+        // Then - 커밋 후에는 물리 파일이 삭제된다
+        assertFalse(Files.exists(photo1));
+        assertFalse(Files.exists(photo2));
+    }
+
+    @Test
+    void 장소사진삭제후_롤백되면_물리파일은_남아있다() throws IOException {
+        // Given
+        Place place = createPlaceEntity();
+        Path photo = writeFile("photo");
+        File file = createPhotoFileEntity(1L, photo, "photo.jpg");
+        given(photoFileRepository.findByPlaceWithFile(place)).willReturn(List.of(createPhotoFile(file, place)));
+
+        // When
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            fileService.deletePlacePhotos(place);
+        } finally {
+            completeTransaction(TransactionSynchronization.STATUS_ROLLED_BACK);
+        }
+
+        // Then
+        assertTrue(Files.exists(photo));
+    }
+
+    @Test
+    void 커밋후_물리파일삭제에_실패해도_예외없이_나머지파일은_삭제된다() throws IOException {
+        // Given - 비어있지 않은 디렉토리는 삭제에 실패한다
+        Place place = createPlaceEntity();
+        Path undeletable = tempDir.resolve("undeletable");
+        Files.createDirectories(undeletable);
+        Files.write(undeletable.resolve("child"), "x".getBytes(StandardCharsets.UTF_8));
+        Path photo = writeFile("photo");
+        File file1 = createPhotoFileEntity(1L, undeletable, "broken.jpg");
+        File file2 = createPhotoFileEntity(2L, photo, "photo.jpg");
+        given(photoFileRepository.findByPlaceWithFile(place))
+                .willReturn(List.of(createPhotoFile(file1, place), createPhotoFile(file2, place)));
+
+        // When & Then
+        assertDoesNotThrow(() -> executeInTransaction(() -> fileService.deletePlacePhotos(place)));
+        assertTrue(Files.exists(undeletable));
+        assertFalse(Files.exists(photo));
+    }
+
+    @Test
+    void 사진이없는장소는_아무것도삭제하지않는다() {
+        // Given
+        Place place = createPlaceEntity();
+        given(photoFileRepository.findByPlaceWithFile(place)).willReturn(List.of());
+
+        // When
+        executeInTransaction(() -> fileService.deletePlacePhotos(place));
+
+        // Then
+        verify(photoFileRepository, never()).deleteAllByFileSrlIn(any());
+        verify(fileRepository, never()).deleteAllByFileSrlIn(any());
+    }
+
+    @Test
+    void 트랜잭션밖에서_장소사진삭제를_호출하면_아무것도삭제하지않고_실패한다() throws IOException {
+        // Given
+        Place place = createPlaceEntity();
+        Path photo = writeFile("photo");
+
+        // When & Then
+        FileException exception = assertThrows(FileException.class, () -> fileService.deletePlacePhotos(place));
+        assertEquals(ERR_FILE_DELETE_INCORRECT_TRANSACTION.name(), exception.getCode());
+        verify(photoFileRepository, never()).findByPlaceWithFile(any());
+        assertTrue(Files.exists(photo));
+        verify(photoFileRepository, never()).deleteAllByFileSrlIn(any());
+        verify(fileRepository, never()).deleteAllByFileSrlIn(any());
+    }
+
+    /**
+     * =========================
+     * deletePlacePhoto() - 장소 사진 단건 삭제 테스트
+     * =========================
+     */
+
+    @Test
+    void 장소사진단건삭제시_해당파일의_DB행만_즉시삭제되고_물리파일은_커밋후에_삭제된다() throws IOException {
+        // Given
+        Place place = createPlaceEntity();
+        Path target = writeFile("target");
+        Path remain = writeFile("remain");
+        PhotoFile photoFile = createPhotoFile(createPhotoFileEntity(1L, target, "target.jpg"), place);
+
+        // When
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            fileService.deletePlacePhoto(photoFile);
+
+            // Then - 커밋 전에는 물리 파일이 남아있고, 대상 파일 번호로만 행을 지운다
+            assertTrue(Files.exists(target));
+            verify(userFileRepository).deleteAllByFileSrlIn(List.of(1L));
+            verify(photoFileRepository).deleteAllByFileSrlIn(List.of(1L));
+            verify(fileRepository).deleteAllByFileSrlIn(List.of(1L));
+            verify(photoFileRepository, never()).findByPlaceWithFile(any()); // 장소의 다른 사진은 조회하지 않는다
+        } finally {
+            completeTransaction(TransactionSynchronization.STATUS_COMMITTED);
+        }
+
+        // Then - 커밋 후에는 대상 물리 파일만 삭제된다
+        assertFalse(Files.exists(target));
+        assertTrue(Files.exists(remain));
+    }
+
+    @Test
+    void 장소사진단건삭제후_롤백되면_물리파일은_남아있다() throws IOException {
+        // Given
+        Path photo = writeFile("photo");
+        PhotoFile photoFile = createPhotoFile(createPhotoFileEntity(1L, photo, "photo.jpg"), createPlaceEntity());
+
+        // When
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            fileService.deletePlacePhoto(photoFile);
+        } finally {
+            completeTransaction(TransactionSynchronization.STATUS_ROLLED_BACK);
+        }
+
+        // Then
+        assertTrue(Files.exists(photo));
+    }
+
+    @Test
+    void 장소사진단건삭제후_커밋후_물리파일삭제에_실패해도_예외가발생하지않는다() throws IOException {
+        // Given - 비어있지 않은 디렉토리는 삭제에 실패한다
+        Path undeletable = tempDir.resolve("undeletable");
+        Files.createDirectories(undeletable);
+        Files.write(undeletable.resolve("child"), "x".getBytes(StandardCharsets.UTF_8));
+        PhotoFile photoFile = createPhotoFile(createPhotoFileEntity(1L, undeletable, "broken.jpg"),
+                createPlaceEntity());
+
+        // When & Then
+        assertDoesNotThrow(() -> executeInTransaction(() -> fileService.deletePlacePhoto(photoFile)));
+        assertTrue(Files.exists(undeletable));
+    }
+
+    @Test
+    void 트랜잭션밖에서_장소사진단건삭제를_호출하면_아무것도삭제하지않고_실패한다() throws IOException {
+        // Given
+        Path photo = writeFile("photo");
+        PhotoFile photoFile = createPhotoFile(createPhotoFileEntity(1L, photo, "photo.jpg"), createPlaceEntity());
+
+        // When & Then
+        FileException exception = assertThrows(FileException.class, () -> fileService.deletePlacePhoto(photoFile));
+        assertEquals(ERR_FILE_DELETE_INCORRECT_TRANSACTION.name(), exception.getCode());
+        assertTrue(Files.exists(photo));
+        verify(userFileRepository, never()).deleteAllByFileSrlIn(any());
+        verify(photoFileRepository, never()).deleteAllByFileSrlIn(any());
+        verify(fileRepository, never()).deleteAllByFileSrlIn(any());
+    }
+
+    private Path writeFile(String name) throws IOException {
+        Path path = tempDir.resolve(name);
+        Files.write(path, name.getBytes(StandardCharsets.UTF_8));
+        return path;
+    }
+
+    private File createPhotoFileEntity(Long fileSrl, Path path, String name) {
+        return File.builder()
+                .fileSrl(fileSrl)
+                .fileNm(name)
+                .fileSrc(path.toString())
+                .fileExtension(".jpg")
+                .fileManageSrl("uuid")
+                .fileSeq(fileSrl)
+                .build();
+    }
+
+    private PhotoFile createPhotoFile(File file, Place place) {
+        return PhotoFile.builder()
+                .file(file)
+                .place(place)
+                .build();
+    }
+
+    private long countEntries(Path rootPath) throws IOException {
+        try (var paths = Files.list(rootPath)) {
+            return paths.count();
+        }
+    }
+
     private long countRegularFiles(Path rootPath) throws IOException {
         try (var paths = Files.walk(rootPath)) {
             return paths.filter(Files::isRegularFile)
                     .count();
+        }
+    }
+
+    private void executeInTransaction(Runnable action) {
+        TransactionSynchronizationManager.initSynchronization();
+        int completionStatus = TransactionSynchronization.STATUS_COMMITTED;
+
+        try {
+            action.run();
+        } catch (RuntimeException | Error e) {
+            completionStatus = TransactionSynchronization.STATUS_ROLLED_BACK;
+            throw e;
+        } finally {
+            completeTransaction(completionStatus);
+        }
+    }
+
+    private void completeTransaction(int completionStatus) {
+        List<TransactionSynchronization> synchronizations = TransactionSynchronizationManager.getSynchronizations();
+
+        try {
+            if (completionStatus == TransactionSynchronization.STATUS_COMMITTED) { // 실제 트랜잭션처럼 afterCommit 먼저 호출
+                synchronizations.forEach(TransactionSynchronization::afterCommit);
+            }
+            synchronizations.forEach(synchronization -> synchronization.afterCompletion(completionStatus));
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
         }
     }
 
@@ -620,5 +1150,18 @@ class FileServiceTest {
         }
 
         return names;
+    }
+
+    private List<Path> findTempZipFiles(String uuid) throws IOException {
+        Path tempPath = Path.of(System.getProperty("java.io.tmpdir"));
+
+        try (var paths = Files.list(tempPath)) {
+            return paths.filter(Files::isRegularFile)
+                    .filter(path -> {
+                        String filename = path.getFileName().toString();
+                        return filename.startsWith(uuid) && filename.endsWith(".zip");
+                    })
+                    .toList();
+        }
     }
 }

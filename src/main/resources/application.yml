@@ -12,11 +12,19 @@ spring:
   jpa:
     hibernate:
       ddl-auto: none # TODO - 항상 none 인지 확인
-  server:
-    servlet:
-      session:
-        timeout: 7d
-        cookie:
-          http-only: true
-          same-site: lax
-          secure: ${SESSION_COOKIE_SECURE:false}
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 300MB
+
+server:
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${SESSION_COOKIE_SECURE:false}

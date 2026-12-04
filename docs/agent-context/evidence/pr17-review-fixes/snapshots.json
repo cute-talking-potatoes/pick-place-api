@@ -1,0 +1,943 @@
+{
+  "rounds": {
+    "0": {
+      "at": "2026-12-02T12:36:58+00:00",
+      "feature": "장소 PR#17 리뷰 대응",
+      "for": null,
+      "head": "cb3c6d79c2d4233b3294cd2057e23052aa62eaf6",
+      "paths": {
+        ".devhub/hub.lock": [
+          "100644 5c3b610bb8733dbc3058ad136bc661ce83d7a84c 0",
+          "100644 5c3b610bb8733dbc3058ad136bc661ce83d7a84c 0"
+        ],
+        ".devhub/overlay/agents/.gitkeep": [
+          "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0",
+          "=index"
+        ],
+        ".devhub/overlay/rules/.gitkeep": [
+          "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0",
+          "=index"
+        ],
+        ".devhub/overlay/skills/.gitkeep": [
+          "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0",
+          "=index"
+        ],
+        ".gitattributes": [
+          "100644 8af972cded0d3e3ccb3c6e801150168bcc93150a 0",
+          "=index"
+        ],
+        ".github/ISSUE_TEMPLATE/기능개발템플릿.yml": [
+          "100644 c2c8f94d694db0a60891efd94838744bbcaacfd9 0",
+          "=index"
+        ],
+        ".github/ISSUE_TEMPLATE/기능수정템플릿.yml": [
+          "100644 9fdb572d63f2adae90060e06de373eaccce07a12 0",
+          "=index"
+        ],
+        ".github/ISSUE_TEMPLATE/버그수정템플릿.yml": [
+          "100644 d875d04580886cb7937fcd5c4ec4f742d1f27447 0",
+          "=index"
+        ],
+        ".gitignore": [
+          "100644 6b2de784f5b752253d4c69a1d88e37f62ffd24e6 0",
+          "=index"
+        ],
+        "HELP.md": [
+          "100644 6a7e3a4322b973faa3b5667b6e5b15c1e03d98c4 0",
+          "=index"
+        ],
+        "build.gradle": [
+          "100644 68710992082c143abf74e3650c42c9290e49fa0b 0",
+          "=index"
+        ],
+        "config/checkstyle/naver-checkstyle-rules.xml": [
+          "100644 b51f77b720c8b8c7b8a28e199ba845262709c8ad 0",
+          "=index"
+        ],
+        "config/checkstyle/naver-checkstyle-suppressions.xml": [
+          "100644 ea0786b349d084b9a6ad9b1eb73c4aa80e1fd9bc 0",
+          "=index"
+        ],
+        "docs/agent-context/README.md": [
+          "100644 bb8b7b84b2466579d98d00833a599adce773ffb9 0",
+          "=index"
+        ],
+        "docs/agent-context/decisions.md": [
+          "100644 f52811e8e62c39797a649b120694b5fca4161360 0",
+          "=index"
+        ],
+        "docs/agent-context/project-context.md": [
+          "100644 a29b1893ade32c93d6540e0a2448aa2bef27192e 0",
+          "=index"
+        ],
+        "gradle/wrapper/gradle-wrapper.jar": [
+          "100644 61285a659d17295f1de7c53e24fdf13ad755c379 0",
+          "=index"
+        ],
+        "gradle/wrapper/gradle-wrapper.properties": [
+          "100644 37f78a6af8379e9ac907b8527c9c68807bf42d20 0",
+          "=index"
+        ],
+        "gradlew": [
+          "100755 adff685a0348c64b2b64f0b302f1f82b28eeaaea 0",
+          "=index"
+        ],
+        "gradlew.bat": [
+          "100644 c4bdd3ab8e3ccd2ac3a2bc0db0f856f16b79ef39 0",
+          "=index"
+        ],
+        "settings.gradle": [
+          "100644 51e8190c88c330cf516a5ea270bc9c124d53b26a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/PickPlaceApiApplication.java": [
+          "100644 c510bebb6edc30833b567699ea199a2d3f4c33d2 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/alert/domain/AlertType.java": [
+          "100644 99e84824f104841c81dace41e14de5914b1388dc 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/alert/domain/entity/Alert.java": [
+          "100644 0124377395c8ed8f9c6b59b97b8c3b0f796551f0 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/ChatMessageType.java": [
+          "100644 29da63b88eb0f82ba336e625231923b4ff8c5d99 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/ChatType.java": [
+          "100644 bbf4c1dff4f2c6bf2575ac740656c72bf0aac985 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/FriendStatus.java": [
+          "100644 f8ccd93005e6ae7a000aa7c0d4b101223c6491db 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/ChatMessage.java": [
+          "100644 72a6911a99fd520b1ab1b26bf16949296afdee31 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/ChatUser.java": [
+          "100644 409493aa23aa567585a788b35f2242729fd8c443 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/Chatroom.java": [
+          "100644 2a25f6026e42e57296c3cb5beb68116475268ffb 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/Friend.java": [
+          "100644 21c540a7d9d83a0925d6abf569e0dd939a1fdb7a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/controller/FileController.java": [
+          "100644 9b9e68c23a0eff065233d35a0aa80c1a9cc828e3 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/FileMetadata.java": [
+          "100644 57a98a61d3d69abd5e19233908c26712a5d108f7 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/FileType.java": [
+          "100644 d6df55610816dfac296e76b0b21603b127617446 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/ImageFormat.java": [
+          "100644 ff4d8dba2d770b975747b61a7a462feac763b65b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/entity/File.java": [
+          "100644 16ec328a3fcf26b1df3ccf0a55ca21781593594b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/entity/PhotoFile.java": [
+          "100644 b1c51fd51d8b2c522e7ac8e45182d9b37ab3d453 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/entity/UserFile.java": [
+          "100644 14bff7ef8a9fdd0881326946cb3f90e0342c03b9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/prop/FileProp.java": [
+          "100644 0a4c2dbcec482287634237ffc616c5bb1b3e376a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/repository/FileRepository.java": [
+          "100644 ccbbf03afbb0976afa443b6395d669a4b4ab77b9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/repository/PhotoFileRepository.java": [
+          "100644 9d5c09db29f1d2dbf886ef0814b8dd3c271dd6a1 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/repository/UserFileRepository.java": [
+          "100644 c353d897bd8abc5337d0a9c361e0a972e563cea3 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/FileDownloadService.java": [
+          "100644 c37049b720f2e206f15e09601458e8bfc06e9fb1 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/FileMetadataService.java": [
+          "100644 34f449de37608ebb4593df8f247ae61e29e2dd7a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/FileService.java": [
+          "100644 c6800838a776f18b0c4b845c807ca64c580aaf25 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/LocalFileStorageService.java": [
+          "100644 8a65f638076ea46ac6c8ef0a3a4b6f8461d6c880 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/ApiResponse.java": [
+          "100644 6e89656abe0a7bd522d38fa3d2ed0a7507d4403e 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandler.java": [
+          "100644 2f27e6f4e698e98154dd2665cd226977a4a19881 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/SuccessCode.java": [
+          "100644 f8d218dce771b31f7dcf7f8817e7d4b045f46c3e 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/config/SecurityConfig.java": [
+          "100644 60ae620f8ea9d721a3c1c9d7fbb39d1e37f54d0d 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/ActiveStatus.java": [
+          "100644 97597bdd8259c5e9589b3b01c9b05e8c6995c6f7 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/UserStatus.java": [
+          "100644 d417d10b5fa63ddfd894b43bf6b6cd467f778b75 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/Visibility.java": [
+          "100644 b4f5c32146fca0ee3b3c4e2bbf3b51f49b67f40c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/entity/BaseEntity.java": [
+          "100644 3b48382fbd7eaaee9fb356a728a3caf4a9aa314e 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/AuthException.java": [
+          "100644 9f7eb1fb3841437da86847a1d7424e5505043bab 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/ExceptionCode.java": [
+          "100644 ad0920bbd69570635f1a294e578e81d98927781f 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/FileException.java": [
+          "100644 187715bdf9f5dc15d1c2c35d48b1bd0630b14d3b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/PickPlaceException.java": [
+          "100644 a011f42f6eedd76d9b265c6c479401c07d1d46ca 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/PlaceException.java": [
+          "100644 ebc62e76f7ccbe6f96689aedd19228ae5ca408f3 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/SessionAuthenticationFilter.java": [
+          "100644 b521e4eaad68d8af589143b387bf61d22b256692 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/SessionUserPrincipal.java": [
+          "100644 ec2ac891f6d71ddfaec3a75a08e84c55c5416eb8 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/SpringSecurityAuditorAware.java": [
+          "100644 37f9e73a15fdd5da9b16c336ab2750542931e8a0 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/UserInfoProvider.java": [
+          "100644 a6d15e31499b67c0387a89d56b09b4b4655263d6 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/MeetingRole.java": [
+          "100644 af26b22365650d30df07be4c0bee87a0ca0c904c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/MeetingStatus.java": [
+          "100644 ca653f47373c0b6c35c2a707ff5a36c849d641c5 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/entity/Meeting.java": [
+          "100644 685e0fac92b8705a186a9f0bf461965190ec1dd4 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/entity/MeetingDetails.java": [
+          "100644 dda5b906d538feee7f4c50d384b5a57cfb812c9c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/photo/domain/entity/Photo.java": [
+          "100644 8f5b7d705a2681cc52ea03d44a81f1cb6c26278f 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/controller/PlaceController.java": [
+          "100644 b12ce8d51ebcb7da7f9bd5caedb791ca62d82828 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Place.java": [
+          "100644 383f3732ee3d4e556a99562c6d559c2159875320 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/PlaceReview.java": [
+          "100644 2f86f69fbb1d22b3aac82a31b53373d955343d06 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Prefer.java": [
+          "100644 b6d7111347d754b398623ab9b2545fe1e5ac072f 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/PreferLike.java": [
+          "100644 9d9a960a72b2661e01d978ef8d63fe8dc6ade6e6 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/MapBound.java": [
+          "100644 2933e4983ac5037832c59254f91f398a6641d812 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceCreateResponse.java": [
+          "100644 43c91376445bc212e2196cdac9de1a75478dd4ea 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceDetailResponse.java": [
+          "100644 915d45227884423611bfb2cf59941d7b022b45da 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceMarkerResponse.java": [
+          "100644 1c4edf49e254192207ec9420d352888663aabf2f 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceRequest.java": [
+          "100644 227861012c8a60cc5f914a6f512913ff322b1f37 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/repository/PlaceRepository.java": [
+          "100644 19455423a1972e8ce21909bd0b19c3890070f7cc 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceService.java": [
+          "100644 9c05b92bc30891f3fb2a660d02459456ffc2b605 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/PostType.java": [
+          "100644 adda7eb11f8de2fa5b20a59bd98b2efa6a81cf4a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/Comment.java": [
+          "100644 5e014ce20ee761bb6364c04f79b1361a9d17ba4c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/CommentLike.java": [
+          "100644 41dd188f3c6890169d11db7767fc996133587188 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/Post.java": [
+          "100644 a01fe244ba08afd95c08af24372b5d62646a3afa 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/PostLike.java": [
+          "100644 4c5b88a232ab6bd378107ec5f93bb3b583a78f5b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/controller/AuthController.java": [
+          "100644 73d3d395eb541b04875b64caee802bd48bf3435d 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/UserRole.java": [
+          "100644 f86a89900e33a69d94f6d5b3ae31eb8f13b2d5d9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/entity/Bookmark.java": [
+          "100644 fa532ff7187e656ca21c2a2cb96985d41aaae4eb 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/entity/User.java": [
+          "100644 a141d7f84939b8193a1a0818528f40894fb52c37 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/entity/UserDetails.java": [
+          "100644 0a09099fb0a581679494a56ddf3c824409274daa 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/repository/UserRepository.java": [
+          "100644 6372a626773fbebba74c5b56bf285c12ef6845d9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/dto/AuthRequest.java": [
+          "100644 44e2368a27ea81f06b08613747513d7b54739ebe 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/dto/AuthResponse.java": [
+          "100644 0655d397f45a184d0b8678dff23ca1d95564fba2 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/dto/SignUpRequest.java": [
+          "100644 66487b1f5c48f9a993fe94e77aad828430f631a6 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/service/AuthService.java": [
+          "100644 d3d853fcd1d1114f85665906fce2106ee6e4e284 0",
+          "=index"
+        ],
+        "src/main/resources/application.yml": [
+          "100644 7984ff31130a9007c547d10a451fc08890442d17 0",
+          "=index"
+        ],
+        "src/main/resources/prop/file.yml": [
+          "100644 130174f949c1b8e96bb41e6fa524edd55f2b2e1d 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/PickPlaceApiApplicationTests.java": [
+          "100644 f7a5fbd02b9848fe3f5277a0a80c1cc9b56594a0 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/file/service/FileServiceTest.java": [
+          "100644 acdf623f05456ddc20f00233a40b65c629dee503 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/file/service/LocalFileStorageServiceTest.java": [
+          "100644 eafd448f5344a276a38de072f8587e1e6a788788 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/api/ApiResponseTest.java": [
+          "100644 2eb11660a34c907d4f923416c118d79ac7a309b0 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandlerTest.java": [
+          "100644 6d72856c683008c533a306e7fd1ec44db2ae8df9 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/config/SessionCookiePropertiesTest.java": [
+          "100644 28ba4092cd7a33211bc9b6509ef42eaf6ffdf551 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/security/UserInfoProviderTest.java": [
+          "100644 1a0565953e8d357de86137c75a0f630e12be60b9 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/controller/PlaceControllerTest.java": [
+          "100644 917b80b35f8e971911eb8374e570931cadaa3a9d 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/domain/entity/PlaceTest.java": [
+          "100644 2543c88d20be0866e614762fe2327ee676669c47 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/dto/MapBoundTest.java": [
+          "100644 3bd4715f2ef3019987ea7fc68172a94a4b7dad4a 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceDeleteIntegrationTest.java": [
+          "100644 0ca670c4621ffdae30f9c16dce8e10cc620e261a 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceDeletePhotoCleanupTest.java": [
+          "100644 690982ff91f282ec0cc21c27fd1b93bf1a970bb2 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceDetailIntegrationTest.java": [
+          "100644 1fe5c729f5e7fb916d3dc233ee4fd0eb27256a06 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlacePhotoDeleteIntegrationTest.java": [
+          "100644 dccd55bc8b5819c931fb02fce2035bebd765c7b4 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceServiceTest.java": [
+          "100644 84179af5beba0e8664b40cd8d20c1d07c25bf3bc 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/user/controller/AuthControllerTest.java": [
+          "100644 33b981e5275b839483a1039b727889a6e5723bdf 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/user/service/AuthServiceTest.java": [
+          "100644 36b66630c93b44d300603abbf9ac8030704f9c8c 0",
+          "=index"
+        ],
+        "src/test/resources/place-delete-h2.properties": [
+          "100644 27f9a2923e9fb95748e0cf5dbf497f2864e1b1cb 0",
+          "=index"
+        ]
+      },
+      "progress": 1,
+      "risk_context": "# 프로젝트 컨텍스트\n\n> 오케스트레이터와 모든 에이전트가 작업 시작 전에 읽는 문서다. 사실만 짧게 유지하고, 바뀌면 바로 고친다.\n\n## 개요\n\n- 서비스 목적: 출사 장소 추천 서비스(Pick Place)의 백엔드 API\n- 주요 사용자:\n\n## 기술 스택\n\n- 백엔드: Spring Boot 4.0.3 (Java 버전: 17, toolchain), 빌드 도구: Gradle (wrapper `./gradlew`)\n- 주요 의존성: Spring Data JPA, Spring Security + OAuth2 Client, Web MVC, Validation, Lombok\n- 프론트엔드: 이 저장소에는 없음\n- DB: MySQL (`mysql-connector-j`). PostgreSQL이 아니므로 postgresql Skill의 MySQL과 다른 부분은 적용하지 않는다.\n- 실행 환경: Docker 설정 없음\n\n## 디렉토리 구조\n\n- 백엔드: `src/main/java/talkingpotatoes/pickplaceapi/<도메인>/{controller,service,repository,domain,dto}` (도메인: user, place, post, photo, file, chat, meeting, alert), 공통은 `global/{config,security,api,domain,exception}`\n- 설정: `src/main/resources/application.yml`, `src/main/resources/prop/`\n- 테스트: `src/test/java/talkingpotatoes/pickplaceapi/`\n- DB 마이그레이션: 없음(Flyway/Liquibase 미사용)\n\n## 명령\n\n에이전트는 아래 명령을 그대로 실행한다.\n\n- Gradle은 항상 `--no-daemon`으로 실행한다. 샌드박스 안에서 시작된 Gradle 데몬이 샌드박스 제약을 유지한 채 재사용되어 `.gradle/.../fileHashes.lock (Operation not permitted)`로 빌드가 시작되지 않는 문제가 있었다(2026-11-03).\n\n- 백엔드 단위 테스트: `./gradlew --no-daemon test`\n- 백엔드 통합 테스트: `./gradlew --no-daemon test` (`@SpringBootTest`, 그리고 H2(MySQL 호환 모드, `src/test/resources/place-delete-h2.properties`)를 쓰는 `*IntegrationTest`가 단위 테스트와 같은 태스크에서 실행됨. MySQL Testcontainers는 없음)\n- 백엔드 린트: `./gradlew --no-daemon checkstyleMain checkstyleTest` (네이버 컨벤션 v1.2 + 프로젝트 커스텀, `config/checkstyle/`. 경고 1건이라도 있으면 실패하며 `./gradlew --no-daemon build`에도 포함됨)\n- 백엔드 빌드: `./gradlew --no-daemon build`\n- API 계약 테스트: 없음\n- 의존성 스캔: 없음\n- SAST: 없음\n- 프론트엔드 테스트: 해당 없음\n- 프론트엔드 린트: 해당 없음\n- 프론트엔드 빌드: 해당 없음\n\n## 위험 경로\n\n위험도 HIGH로 다룰 경로를 적는다.\n\n- 인증·인가: `global/config/SecurityConfig.java`, `global/security/**`, `user/**`\n- 결제·정산: 없음\n- 마이그레이션: 없음(JPA 엔티티 변경 `**/domain/**`은 스키마에 영향)\n- 기타: 파일 업로드 `file/**`\n",
+      "risk_policy": null,
+      "risk_rules": "{\n  \"schema\": 1,\n  \"rules\": [\n    {\"id\": \"ci-workflow\", \"tier\": \"HIGH\", \"why\": \"CI·배포 파이프라인\", \"globs\": [\"**/.github/workflows/**\", \".gitlab-ci.yml\", \"Jenkinsfile\", \"**/.circleci/**\"], \"exclude_globs\": [\"**/src/test/**\", \"**/test/**\", \"**/tests/**\", \"**/docs/**\", \"**/examples/**\", \"**/example/**\", \"**/fixtures/**\", \"**/samples/**\", \"docs/**\"]},\n    {\"id\": \"db-migration\", \"tier\": \"HIGH\", \"why\": \"DB 마이그레이션\", \"globs\": [\"**/db/migration/**\", \"**/db/changelog/**\", \"**/migrations/**/*.sql\", \"**/migrations/**/*.py\", \"**/liquibase/**\"], \"exclude_globs\": [\"**/src/test/**\", \"**/test/**\", \"**/tests/**\", \"**/docs/**\", \"**/examples/**\", \"**/example/**\", \"**/fixtures/**\", \"**/samples/**\", \"docs/**\"]},\n    {\"id\": \"security-config\", \"tier\": \"HIGH\", \"why\": \"인증·인가 설정\", \"globs\": [\"**/src/main/**/*SecurityConfig*.java\", \"**/src/main/**/*SecurityConfig*.kt\", \"**/src/main/**/*WebSecurity*.java\", \"**/src/main/**/*WebSecurity*.kt\"], \"exclude_globs\": [\"**/src/test/**\", \"**/test/**\", \"**/tests/**\", \"**/docs/**\", \"**/examples/**\", \"**/example/**\", \"**/fixtures/**\", \"**/samples/**\", \"docs/**\"]},\n    {\"id\": \"prod-config\", \"tier\": \"HIGH\", \"why\": \"운영 환경 설정\", \"globs\": [\"**/src/main/resources/application-prod*.yml\", \"**/src/main/resources/application-prod*.yaml\", \"**/src/main/resources/application-prod*.properties\"], \"exclude_globs\": [\"**/src/test/**\", \"**/test/**\", \"**/tests/**\", \"**/docs/**\", \"**/examples/**\", \"**/example/**\", \"**/fixtures/**\", \"**/samples/**\", \"docs/**\"]},\n    {\"id\": \"dependency-manifest\", \"tier\": \"MEDIUM\", \"why\": \"의존성 변경\", \"globs\": [\"pom.xml\", \"build.gradle\", \"build.gradle.kts\", \"settings.gradle\", \"settings.gradle.kts\", \"**/gradle/libs.versions.toml\", \"gradle-wrapper.properties\", \"maven-wrapper.properties\", \"package.json\", \"package-lock.json\", \"pnpm-lock.yaml\", \"yarn.lock\"], \"exclude_globs\": [\"**/src/test/**\", \"**/test/**\", \"**/tests/**\", \"**/docs/**\", \"**/examples/**\", \"**/example/**\", \"**/fixtures/**\", \"**/samples/**\", \"docs/**\"]},\n    {\"id\": \"container\", \"tier\": \"MEDIUM\", \"why\": \"컨테이너·실행 환경\", \"globs\": [\"Dockerfile\", \"Dockerfile.*\", \"docker-compose*.yml\", \"docker-compose*.yaml\", \"compose.yml\", \"compose.yaml\"], \"exclude_globs\": [\"**/src/test/**\", \"**/test/**\", \"**/tests/**\", \"**/docs/**\", \"**/examples/**\", \"**/example/**\", \"**/fixtures/**\", \"**/samples/**\", \"docs/**\"]},\n    {\"id\": \"app-config\", \"tier\": \"MEDIUM\", \"why\": \"애플리케이션 설정\", \"globs\": [\"**/src/main/resources/application*.yml\", \"**/src/main/resources/application*.yaml\", \"**/src/main/resources/application*.properties\"], \"exclude_globs\": [\"**/src/test/**\", \"**/test/**\", \"**/tests/**\", \"**/docs/**\", \"**/examples/**\", \"**/example/**\", \"**/fixtures/**\", \"**/samples/**\", \"docs/**\"]}\n  ]\n}\n"
+    },
+    "1": {
+      "at": "2026-12-02T12:39:24+00:00",
+      "head": "cb3c6d79c2d4233b3294cd2057e23052aa62eaf6",
+      "paths": {
+        ".devhub/hub.lock": [
+          "100644 5c3b610bb8733dbc3058ad136bc661ce83d7a84c 0",
+          "=index"
+        ],
+        ".devhub/overlay/agents/.gitkeep": [
+          "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0",
+          "=index"
+        ],
+        ".devhub/overlay/rules/.gitkeep": [
+          "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0",
+          "=index"
+        ],
+        ".devhub/overlay/skills/.gitkeep": [
+          "100644 e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 0",
+          "=index"
+        ],
+        ".gitattributes": [
+          "100644 8af972cded0d3e3ccb3c6e801150168bcc93150a 0",
+          "=index"
+        ],
+        ".github/ISSUE_TEMPLATE/기능개발템플릿.yml": [
+          "100644 c2c8f94d694db0a60891efd94838744bbcaacfd9 0",
+          "=index"
+        ],
+        ".github/ISSUE_TEMPLATE/기능수정템플릿.yml": [
+          "100644 9fdb572d63f2adae90060e06de373eaccce07a12 0",
+          "=index"
+        ],
+        ".github/ISSUE_TEMPLATE/버그수정템플릿.yml": [
+          "100644 d875d04580886cb7937fcd5c4ec4f742d1f27447 0",
+          "=index"
+        ],
+        ".gitignore": [
+          "100644 6b2de784f5b752253d4c69a1d88e37f62ffd24e6 0",
+          "=index"
+        ],
+        "HELP.md": [
+          "100644 6a7e3a4322b973faa3b5667b6e5b15c1e03d98c4 0",
+          "=index"
+        ],
+        "build.gradle": [
+          "100644 68710992082c143abf74e3650c42c9290e49fa0b 0",
+          "=index"
+        ],
+        "config/checkstyle/naver-checkstyle-rules.xml": [
+          "100644 b51f77b720c8b8c7b8a28e199ba845262709c8ad 0",
+          "=index"
+        ],
+        "config/checkstyle/naver-checkstyle-suppressions.xml": [
+          "100644 ea0786b349d084b9a6ad9b1eb73c4aa80e1fd9bc 0",
+          "=index"
+        ],
+        "docs/agent-context/README.md": [
+          "100644 bb8b7b84b2466579d98d00833a599adce773ffb9 0",
+          "=index"
+        ],
+        "docs/agent-context/decisions.md": [
+          "100644 f52811e8e62c39797a649b120694b5fca4161360 0",
+          "=index"
+        ],
+        "docs/agent-context/project-context.md": [
+          "100644 a29b1893ade32c93d6540e0a2448aa2bef27192e 0",
+          "=index"
+        ],
+        "gradle/wrapper/gradle-wrapper.jar": [
+          "100644 61285a659d17295f1de7c53e24fdf13ad755c379 0",
+          "=index"
+        ],
+        "gradle/wrapper/gradle-wrapper.properties": [
+          "100644 37f78a6af8379e9ac907b8527c9c68807bf42d20 0",
+          "=index"
+        ],
+        "gradlew": [
+          "100755 adff685a0348c64b2b64f0b302f1f82b28eeaaea 0",
+          "=index"
+        ],
+        "gradlew.bat": [
+          "100644 c4bdd3ab8e3ccd2ac3a2bc0db0f856f16b79ef39 0",
+          "=index"
+        ],
+        "settings.gradle": [
+          "100644 51e8190c88c330cf516a5ea270bc9c124d53b26a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/PickPlaceApiApplication.java": [
+          "100644 c510bebb6edc30833b567699ea199a2d3f4c33d2 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/alert/domain/AlertType.java": [
+          "100644 99e84824f104841c81dace41e14de5914b1388dc 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/alert/domain/entity/Alert.java": [
+          "100644 0124377395c8ed8f9c6b59b97b8c3b0f796551f0 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/ChatMessageType.java": [
+          "100644 29da63b88eb0f82ba336e625231923b4ff8c5d99 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/ChatType.java": [
+          "100644 bbf4c1dff4f2c6bf2575ac740656c72bf0aac985 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/FriendStatus.java": [
+          "100644 f8ccd93005e6ae7a000aa7c0d4b101223c6491db 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/ChatMessage.java": [
+          "100644 72a6911a99fd520b1ab1b26bf16949296afdee31 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/ChatUser.java": [
+          "100644 409493aa23aa567585a788b35f2242729fd8c443 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/Chatroom.java": [
+          "100644 2a25f6026e42e57296c3cb5beb68116475268ffb 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/chat/domain/entity/Friend.java": [
+          "100644 21c540a7d9d83a0925d6abf569e0dd939a1fdb7a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/controller/FileController.java": [
+          "100644 9b9e68c23a0eff065233d35a0aa80c1a9cc828e3 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/FileMetadata.java": [
+          "100644 57a98a61d3d69abd5e19233908c26712a5d108f7 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/FileType.java": [
+          "100644 d6df55610816dfac296e76b0b21603b127617446 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/ImageFormat.java": [
+          "100644 ff4d8dba2d770b975747b61a7a462feac763b65b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/entity/File.java": [
+          "100644 16ec328a3fcf26b1df3ccf0a55ca21781593594b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/entity/PhotoFile.java": [
+          "100644 b1c51fd51d8b2c522e7ac8e45182d9b37ab3d453 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/entity/UserFile.java": [
+          "100644 14bff7ef8a9fdd0881326946cb3f90e0342c03b9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/domain/prop/FileProp.java": [
+          "100644 0a4c2dbcec482287634237ffc616c5bb1b3e376a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/repository/FileRepository.java": [
+          "100644 ccbbf03afbb0976afa443b6395d669a4b4ab77b9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/repository/PhotoFileRepository.java": [
+          "100644 9d5c09db29f1d2dbf886ef0814b8dd3c271dd6a1 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/repository/UserFileRepository.java": [
+          "100644 c353d897bd8abc5337d0a9c361e0a972e563cea3 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/FileDownloadService.java": [
+          "100644 c37049b720f2e206f15e09601458e8bfc06e9fb1 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/FileMetadataService.java": [
+          "100644 34f449de37608ebb4593df8f247ae61e29e2dd7a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/FileService.java": [
+          "100644 c6800838a776f18b0c4b845c807ca64c580aaf25 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/LocalFileStorageService.java": [
+          "100644 8a65f638076ea46ac6c8ef0a3a4b6f8461d6c880 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/ApiResponse.java": [
+          "100644 6e89656abe0a7bd522d38fa3d2ed0a7507d4403e 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandler.java": [
+          "100644 2f27e6f4e698e98154dd2665cd226977a4a19881 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/SuccessCode.java": [
+          "100644 f8d218dce771b31f7dcf7f8817e7d4b045f46c3e 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/config/SecurityConfig.java": [
+          "100644 60ae620f8ea9d721a3c1c9d7fbb39d1e37f54d0d 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/ActiveStatus.java": [
+          "100644 97597bdd8259c5e9589b3b01c9b05e8c6995c6f7 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/UserStatus.java": [
+          "100644 d417d10b5fa63ddfd894b43bf6b6cd467f778b75 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/Visibility.java": [
+          "100644 b4f5c32146fca0ee3b3c4e2bbf3b51f49b67f40c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/domain/entity/BaseEntity.java": [
+          "100644 3b48382fbd7eaaee9fb356a728a3caf4a9aa314e 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/AuthException.java": [
+          "100644 9f7eb1fb3841437da86847a1d7424e5505043bab 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/ExceptionCode.java": [
+          "100644 ad0920bbd69570635f1a294e578e81d98927781f 0",
+          "100644 a626b97f3e9b3e1aa3e6713446206a4457b4bdb6 0"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/FileException.java": [
+          "100644 187715bdf9f5dc15d1c2c35d48b1bd0630b14d3b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/PickPlaceException.java": [
+          "100644 a011f42f6eedd76d9b265c6c479401c07d1d46ca 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/PlaceException.java": [
+          "100644 ebc62e76f7ccbe6f96689aedd19228ae5ca408f3 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/SessionAuthenticationFilter.java": [
+          "100644 b521e4eaad68d8af589143b387bf61d22b256692 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/SessionUserPrincipal.java": [
+          "100644 ec2ac891f6d71ddfaec3a75a08e84c55c5416eb8 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/SpringSecurityAuditorAware.java": [
+          "100644 37f9e73a15fdd5da9b16c336ab2750542931e8a0 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/global/security/UserInfoProvider.java": [
+          "100644 a6d15e31499b67c0387a89d56b09b4b4655263d6 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/MeetingRole.java": [
+          "100644 af26b22365650d30df07be4c0bee87a0ca0c904c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/MeetingStatus.java": [
+          "100644 ca653f47373c0b6c35c2a707ff5a36c849d641c5 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/entity/Meeting.java": [
+          "100644 685e0fac92b8705a186a9f0bf461965190ec1dd4 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/meeting/domain/entity/MeetingDetails.java": [
+          "100644 dda5b906d538feee7f4c50d384b5a57cfb812c9c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/photo/domain/entity/Photo.java": [
+          "100644 8f5b7d705a2681cc52ea03d44a81f1cb6c26278f 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/controller/PlaceController.java": [
+          "100644 b12ce8d51ebcb7da7f9bd5caedb791ca62d82828 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Place.java": [
+          "100644 383f3732ee3d4e556a99562c6d559c2159875320 0",
+          "100644 bd07be34e556e7ae8ccedeb243734f3addb46f4f 0"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/PlaceReview.java": [
+          "100644 2f86f69fbb1d22b3aac82a31b53373d955343d06 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Prefer.java": [
+          "100644 b6d7111347d754b398623ab9b2545fe1e5ac072f 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/PreferLike.java": [
+          "100644 9d9a960a72b2661e01d978ef8d63fe8dc6ade6e6 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/MapBound.java": [
+          "100644 2933e4983ac5037832c59254f91f398a6641d812 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceCreateResponse.java": [
+          "100644 43c91376445bc212e2196cdac9de1a75478dd4ea 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceDetailResponse.java": [
+          "100644 915d45227884423611bfb2cf59941d7b022b45da 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceMarkerResponse.java": [
+          "100644 1c4edf49e254192207ec9420d352888663aabf2f 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceRequest.java": [
+          "100644 227861012c8a60cc5f914a6f512913ff322b1f37 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/repository/PlaceRepository.java": [
+          "100644 19455423a1972e8ce21909bd0b19c3890070f7cc 0",
+          "100644 e41f985bfe66a3cc4f0a33f9fa7db12ff165b47a 0"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceService.java": [
+          "100644 9c05b92bc30891f3fb2a660d02459456ffc2b605 0",
+          "100644 978c8c6346b15e12898b6f25c1b9fbcf5cf6529b 0"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/PostType.java": [
+          "100644 adda7eb11f8de2fa5b20a59bd98b2efa6a81cf4a 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/Comment.java": [
+          "100644 5e014ce20ee761bb6364c04f79b1361a9d17ba4c 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/CommentLike.java": [
+          "100644 41dd188f3c6890169d11db7767fc996133587188 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/Post.java": [
+          "100644 a01fe244ba08afd95c08af24372b5d62646a3afa 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/post/domain/entity/PostLike.java": [
+          "100644 4c5b88a232ab6bd378107ec5f93bb3b583a78f5b 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/controller/AuthController.java": [
+          "100644 73d3d395eb541b04875b64caee802bd48bf3435d 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/UserRole.java": [
+          "100644 f86a89900e33a69d94f6d5b3ae31eb8f13b2d5d9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/entity/Bookmark.java": [
+          "100644 fa532ff7187e656ca21c2a2cb96985d41aaae4eb 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/entity/User.java": [
+          "100644 a141d7f84939b8193a1a0818528f40894fb52c37 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/entity/UserDetails.java": [
+          "100644 0a09099fb0a581679494a56ddf3c824409274daa 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/domain/repository/UserRepository.java": [
+          "100644 6372a626773fbebba74c5b56bf285c12ef6845d9 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/dto/AuthRequest.java": [
+          "100644 44e2368a27ea81f06b08613747513d7b54739ebe 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/dto/AuthResponse.java": [
+          "100644 0655d397f45a184d0b8678dff23ca1d95564fba2 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/dto/SignUpRequest.java": [
+          "100644 66487b1f5c48f9a993fe94e77aad828430f631a6 0",
+          "=index"
+        ],
+        "src/main/java/talkingpotatoes/pickplaceapi/user/service/AuthService.java": [
+          "100644 d3d853fcd1d1114f85665906fce2106ee6e4e284 0",
+          "=index"
+        ],
+        "src/main/resources/application.yml": [
+          "100644 7984ff31130a9007c547d10a451fc08890442d17 0",
+          "=index"
+        ],
+        "src/main/resources/prop/file.yml": [
+          "100644 130174f949c1b8e96bb41e6fa524edd55f2b2e1d 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/PickPlaceApiApplicationTests.java": [
+          "100644 f7a5fbd02b9848fe3f5277a0a80c1cc9b56594a0 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/file/service/FileServiceTest.java": [
+          "100644 acdf623f05456ddc20f00233a40b65c629dee503 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/file/service/LocalFileStorageServiceTest.java": [
+          "100644 eafd448f5344a276a38de072f8587e1e6a788788 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/api/ApiResponseTest.java": [
+          "100644 2eb11660a34c907d4f923416c118d79ac7a309b0 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandlerTest.java": [
+          "100644 6d72856c683008c533a306e7fd1ec44db2ae8df9 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/config/SessionCookiePropertiesTest.java": [
+          "100644 28ba4092cd7a33211bc9b6509ef42eaf6ffdf551 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/global/security/UserInfoProviderTest.java": [
+          "100644 1a0565953e8d357de86137c75a0f630e12be60b9 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/controller/PlaceControllerTest.java": [
+          "100644 917b80b35f8e971911eb8374e570931cadaa3a9d 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/domain/entity/PlaceTest.java": [
+          "100644 2543c88d20be0866e614762fe2327ee676669c47 0",
+          "100644 e4155c6215bfaeba8278605a24703f169a66df39 0"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/dto/MapBoundTest.java": [
+          "100644 3bd4715f2ef3019987ea7fc68172a94a4b7dad4a 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceDeleteIntegrationTest.java": [
+          "100644 0ca670c4621ffdae30f9c16dce8e10cc620e261a 0",
+          "100644 8fae640b451df055618e6b3e64a6c78ff5848467 0"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceDeletePhotoCleanupTest.java": [
+          "100644 690982ff91f282ec0cc21c27fd1b93bf1a970bb2 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceDetailIntegrationTest.java": [
+          "100644 1fe5c729f5e7fb916d3dc233ee4fd0eb27256a06 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlacePhotoDeleteIntegrationTest.java": [
+          "100644 dccd55bc8b5819c931fb02fce2035bebd765c7b4 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceServiceTest.java": [
+          "100644 84179af5beba0e8664b40cd8d20c1d07c25bf3bc 0",
+          "100644 3994e568948822acf3c78c55e0397644779907c5 0"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/user/controller/AuthControllerTest.java": [
+          "100644 33b981e5275b839483a1039b727889a6e5723bdf 0",
+          "=index"
+        ],
+        "src/test/java/talkingpotatoes/pickplaceapi/user/service/AuthServiceTest.java": [
+          "100644 36b66630c93b44d300603abbf9ac8030704f9c8c 0",
+          "=index"
+        ],
+        "src/test/resources/place-delete-h2.properties": [
+          "100644 27f9a2923e9fb95748e0cf5dbf497f2864e1b1cb 0",
+          "=index"
+        ]
+      }
+    }
+  },
+  "task_id": "pr17-review-fixes"
+}

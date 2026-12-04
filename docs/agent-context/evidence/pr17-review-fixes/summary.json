@@ -1,0 +1,65 @@
+{
+  "checks": {
+    "api-contract-tests": {
+      "command": "./gradlew cleanTest test --tests talkingpotatoes.pickplaceapi.place.controller.* --tests talkingpotatoes.pickplaceapi.user.controller.* --tests talkingpotatoes.pickplaceapi.global.api.*",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "api-contract-tests.20261202T124146Z-86aabc.log",
+      "log_sha256": "a9a1da7c6653d38cc25c71ad8d1c92807df72a19090dbac13c9966ebf671c7c5",
+      "recorded_at": "2026-12-02T12:41:46+00:00",
+      "status": "passed",
+      "worktree": "aaacb3bfa18d3d8ee53a141848ecd234842fc1896c5172d29e4017a64e0beb17"
+    },
+    "build": {
+      "command": "./gradlew assemble testClasses",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "build.20261202T124122Z-8c9f96.log",
+      "log_sha256": "768342ab2606a412c302ff536d8be6acd431d640b302987d0dd8b0fbad952bf1",
+      "recorded_at": "2026-12-02T12:41:22+00:00",
+      "status": "passed",
+      "worktree": "aaacb3bfa18d3d8ee53a141848ecd234842fc1896c5172d29e4017a64e0beb17"
+    },
+    "dependency-scan": {
+      "command": "trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --skip-dirs docs .",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "dependency-scan.20261202T124041Z-d1a9d6.log",
+      "log_sha256": "cae7904214b3e4dbef3c3cc92fe626116b9650b96159ae5a99bc230eb6ca84ed",
+      "recorded_at": "2026-12-02T12:40:41+00:00",
+      "status": "passed",
+      "worktree": "aaacb3bfa18d3d8ee53a141848ecd234842fc1896c5172d29e4017a64e0beb17"
+    },
+    "integration-tests": {
+      "command": "./gradlew cleanTest test --tests talkingpotatoes.pickplaceapi.place.service.*IntegrationTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "integration-tests.20261202T124210Z-91e97d.log",
+      "log_sha256": "2fc6f7319ae164ab949ae8ca97370c5a2ad4106f8a77fd866d52eace61f099f1",
+      "recorded_at": "2026-12-02T12:42:10+00:00",
+      "status": "passed",
+      "worktree": "aaacb3bfa18d3d8ee53a141848ecd234842fc1896c5172d29e4017a64e0beb17"
+    },
+    "lint": {
+      "command": "./gradlew checkstyleMain checkstyleTest --rerun-tasks",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "lint.20261202T124157Z-c99561.log",
+      "log_sha256": "bb21064fe8fe62708a8768df4af3992a0876162d757209ca4f766f3b2d1c138b",
+      "recorded_at": "2026-12-02T12:41:57+00:00",
+      "status": "passed",
+      "worktree": "aaacb3bfa18d3d8ee53a141848ecd234842fc1896c5172d29e4017a64e0beb17"
+    },
+    "unit-tests": {
+      "command": "./gradlew cleanTest test --tests talkingpotatoes.pickplaceapi.global.* --tests talkingpotatoes.pickplaceapi.file.* --tests talkingpotatoes.pickplaceapi.user.* --tests talkingpotatoes.pickplaceapi.place.dto.* --tests talkingpotatoes.pickplaceapi.place.domain.* --tests talkingpotatoes.pickplaceapi.place.service.PlaceServiceTest --tests talkingpotatoes.pickplaceapi.place.service.PlaceDeletePhotoCleanupTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "unit-tests.20261202T124139Z-2067e4.log",
+      "log_sha256": "a9a1da7c6653d38cc25c71ad8d1c92807df72a19090dbac13c9966ebf671c7c5",
+      "recorded_at": "2026-12-02T12:41:39+00:00",
+      "status": "passed",
+      "worktree": "aaacb3bfa18d3d8ee53a141848ecd234842fc1896c5172d29e4017a64e0beb17"
+    }
+  },
+  "task_id": "pr17-review-fixes"
+}
