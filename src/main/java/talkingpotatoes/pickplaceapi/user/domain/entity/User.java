@@ -56,6 +56,16 @@ public class User extends BaseEntity {
     @Column(name = "last_login_at", columnDefinition = "DATETIME")
     private LocalDateTime lastLoginAt; // 최종 로그인 일시
 
+    @Column(name = "onboarding_completed", nullable = false)
+    private boolean onboardingCompleted;
+
+    public void completeOnboarding() { this.onboardingCompleted = true; }
+
+    public void changeNickname(String nickname) {
+        validateNickname(nickname);
+        this.nickname = nickname;
+    }
+
     private User(
             String userId,
             String email,
