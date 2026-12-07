@@ -1,0 +1,81 @@
+{
+  "approvals": [
+    {
+      "at": "2026-12-02T12:51:46+00:00",
+      "findings": 2,
+      "guide_sha256": "f58ae7b2975ceb4ec23885c128214eadaaf9c406c1f140552966a466b6cdaf71",
+      "reason": "다 봤어",
+      "reviews": 2,
+      "token": "ce6fa771a357ccde4176bd331f25d76262ca8a9f16f554b6683c7350c1213658"
+    }
+  ],
+  "completed": {
+    "activity_key": "635d1aa3dd0ee8633419513c2a722d7809dda0d593ec0f87d7924b4d17df359a",
+    "at": "2026-12-02T12:51:47+00:00",
+    "tier": "MEDIUM",
+    "token": "ce6fa771a357ccde4176bd331f25d76262ca8a9f16f554b6683c7350c1213658"
+  },
+  "findings": [
+    {
+      "bug_class": "missing-test",
+      "by": "backend-verification",
+      "claim": "새 API 계약(DELETE /api/place/{plSrl} → 409 ERR_PLACE_HAS_REFERENCES)에 컨트롤러 계약 테스트가 없다.",
+      "events": [],
+      "evidence": "PlaceControllerTest에는 사진 개별 삭제 DELETE 테스트만 있고 isConflict()를 기대하는 테스트가 없다. 409는 GlobalExceptionHandler.handlePickPlace의 공통 처리로만 나온다.",
+      "fix_hint": "PlaceControllerTest에 deletePlace가 PlaceException(ERR_PLACE_HAS_REFERENCES)을 던질 때 status().isConflict()와 코드를 검증하는 케이스 추가",
+      "id": "F1",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/controller/PlaceController.java:72",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/ExceptionCode.java:50"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "wrong-behavior",
+      "by": "backend-verification",
+      "claim": "선택 항목의 빈 값 표현이 생성(\"\" 그대로)과 수정(null)에서 다르다.",
+      "events": [],
+      "evidence": "생성자는 this.plAddr2 = request.getPlAddr2(); 수정은 blankToNull(...).",
+      "fix_hint": "생성자에도 blankToNull 적용하거나 클라이언트가 \"\"와 null을 같게 취급하도록 문서화",
+      "id": "F2",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Place.java:71",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Place.java:73",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Place.java:117",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/domain/entity/Place.java:138"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    }
+  ],
+  "guides": [
+    {
+      "at": "2026-12-02T12:43:41+00:00",
+      "items": 4,
+      "normalized_sha256": "964e11d0193b1c90744f3d9ccbbbddfe8de8cf21c35d3655d267253c25fb5e6b",
+      "token": "ce6fa771a357ccde4176bd331f25d76262ca8a9f16f554b6683c7350c1213658"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-02T12:41:06+00:00",
+      "by": "security-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-02T12:43:18+00:00",
+      "by": "backend-verification",
+      "round": 1
+    }
+  ],
+  "rounds": [
+    1
+  ],
+  "task_id": "pr17-review-fixes",
+  "tier": "MEDIUM"
+}

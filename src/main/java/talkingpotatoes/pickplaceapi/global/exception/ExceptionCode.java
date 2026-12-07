@@ -20,12 +20,15 @@ public enum ExceptionCode {
     ERR_USER_INVALID_IMAGE(HttpStatus.BAD_REQUEST, "프로필에 사용할 수 없는 이미지 형식입니다."),
     ERR_FILE_CREATE_DIRECTORY("파일 폴더 생성에 실패했습니다."),
     ERR_FILE_SAVE("파일 저장에 실패했습니다."),
-    ERR_FILE_UPDATE("파일 저장에 실패했습니다."),
+    ERR_FILE_UPDATE("파일 수정에 실패했습니다."),
     ERR_FILE_DELETE("파일 삭제에 실패했습니다."),
     ERR_FILE_EXTENSION_NOT_MATCH("업로드할 수 없는 파일 확장자입니다."),
     ERR_FILE_CANNOT_DOWNLOAD("다운로드 할 수 없는 파일입니다."),
     ERR_FILE_NOT_EXIST("존재하지 않는 파일입니다."),
     ERR_FILE_FAIL_DOWNLOAD("파일 다운로드에 실패했습니다."),
+    ERR_FILE_SAVE_INCORRECT_TRANSACTION("파일 저장은 트랜잭션 안에서만 수행되어야 합니다."),
+    ERR_FILE_DELETE_INCORRECT_TRANSACTION("파일 삭제는 트랜잭션 안에서만 수행되어야 합니다."),
+    ERR_FILE_INVALID_IMAGE("올바른 이미지 파일이 아닙니다. JPEG, PNG, GIF, WEBP 이미지만 업로드할 수 있습니다."),
 
     ERR_AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
     ERR_AUTH_INVALID_SESSION(HttpStatus.UNAUTHORIZED, "인증 정보가 올바르지 않습니다."),
@@ -39,6 +42,15 @@ public enum ExceptionCode {
     ERR_AUTH_USER_ID_REQUIRED(HttpStatus.BAD_REQUEST, "아이디를 입력해 주세요."),
     ERR_AUTH_EMAIL_REQUIRED(HttpStatus.BAD_REQUEST, "이메일을 입력해 주세요."),
     ERR_AUTH_NICKNAME_REQUIRED(HttpStatus.BAD_REQUEST, "닉네임을 입력해 주세요."),
+    ERR_AUTH_ACCESS_DENIED(HttpStatus.FORBIDDEN, "해당 작업에 대한 권한이 없습니다."),
+
+    ERR_PLACE_INVALID_TITLE(HttpStatus.BAD_REQUEST, "장소명이 유효하지 않습니다."),
+    ERR_PLACE_INVALID_MAP(HttpStatus.BAD_REQUEST, "장소의 좌표가 유효하지 않습니다."),
+    ERR_PLACE_INVALID_LATITUDE(HttpStatus.BAD_REQUEST, "위도가 유효한 범위가 아닙니다."),
+    ERR_PLACE_INVALID_LONGITUDE(HttpStatus.BAD_REQUEST, "경도가 유효한 범위가 아닙니다."),
+    ERR_PLACE_NOT_FOUND(HttpStatus.BAD_REQUEST, "요청한 장소를 찾을 수 없습니다."),
+    ERR_PLACE_PHOTO_NOT_FOUND(HttpStatus.BAD_REQUEST, "요청한 장소 사진을 찾을 수 없습니다."),
+    ERR_PLACE_HAS_REFERENCES(HttpStatus.CONFLICT, "북마크·후기·사진이 등록된 장소는 삭제할 수 없습니다."),
     ;
     private final HttpStatus status;
     private final String korErrorMessage;

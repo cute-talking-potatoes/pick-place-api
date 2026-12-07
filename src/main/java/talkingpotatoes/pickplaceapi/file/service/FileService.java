@@ -4,41 +4,36 @@ import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.*;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
+import java.util.function.Consumer;
 
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import talkingpotatoes.pickplaceapi.file.domain.FileMetadata;
 import talkingpotatoes.pickplaceapi.file.domain.FileType;
+import talkingpotatoes.pickplaceapi.file.domain.ImageFormat;
 import talkingpotatoes.pickplaceapi.file.domain.entity.File;
 import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
-import talkingpotatoes.pickplaceapi.file.domain.entity.UserFile;
 import talkingpotatoes.pickplaceapi.file.domain.prop.FileProp;
 import talkingpotatoes.pickplaceapi.file.repository.FileRepository;
 import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
-import talkingpotatoes.pickplaceapi.file.repository.UserFileRepository;
+import talkingpotatoes.pickplaceapi.global.exception.ExceptionCode;
 import talkingpotatoes.pickplaceapi.global.exception.FileException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
-import talkingpotatoes.pickplaceapi.user.domain.entity.User;
+import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 
 /**
  * 파일 Service
@@ -46,70 +41,47 @@ import talkingpotatoes.pickplaceapi.user.domain.entity.User;
  * @author : 박지혁
  * @since : 2026/04/12
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FileService {
 
     private final FileProp fileProp;
     private final UserInfoProvider userInfoProvider;
-
     private final FileRepository fileRepository;
+    private final LocalFileStorageService localFileStorageService;
+    private final FileMetadataService fileMetadataService;
+    private final FileDownloadService fileDownloadService;
     private final PhotoFileRepository photoFileRepository;
-    private final UserFileRepository userFileRepository;
 
-    /**
-     * 파일 업로드
-     *
-     * @param files    업로드할 파일들
-     * @param fileType 업로드할 파일 구분
-     */
     @Transactional
-    public void upload(List<MultipartFile> files, FileType fileType) {
-        String uuid = UUID.randomUUID().toString(); // 파일 관리 번호
-
-        Path dirPath = Paths.get(fileProp.getFilePath(), uuid); // UUID 폴더
-
-        try {
-            createDirPath(dirPath);
-        } catch (IOException e) {
-            throw new FileException(ERR_FILE_CREATE_DIRECTORY, e.getMessage());
-        }
-
-        saveFile(dirPath, uuid, 1, files, fileType);
+    public void upload(List<MultipartFile> files) {
+        String uuid = UUID.randomUUID().toString();
+        saveFile(uuid, 1, files, this::validate, fileMetadataService::saveUserFile);
     }
 
-    /**
-     * 파일 수정 (추가 업로드)
-     *
-     * @param files    업로드할 파일들
-     * @param fileType 업로드할 파일 구분
-     * @param uuid     업로드할 파일 UUID
-     */
     @Transactional
-    public void update(List<MultipartFile> files, FileType fileType, String uuid) {
+    public void uploadPhoto(List<MultipartFile> files, Place place) {
+        String uuid = UUID.randomUUID().toString();
+        saveFile(uuid, 1, files, this::validateImage,
+                fileMetadata -> fileMetadataService.savePhotoFile(fileMetadata, place));
+    }
+
+    @Transactional
+    public void update(List<MultipartFile> files, String uuid) {
         checkUUID(uuid);
 
-        List<File> fileList = fileRepository.findByUUID(uuid);
-        long sequence = fileList.stream()
-                .max(Comparator.comparing(File::getFileSeq)) // 저장된 fileSeq 중 가장 큰 값을 찾기
-                .map(f -> {
-                    if (!hasAuth(f)) {
-                        throw new FileException(ERR_FILE_UPDATE, "파일을 추가할 권한이 존재하지 않습니다.");
-                    }
-                    return f.getFileSeq() + 1;
-                })
-                .orElseThrow(() -> new FileException(
-                        ERR_FILE_SAVE)); // 존재한다면 해당 fileSeq + 1 존재하지 않는다면 수정할 수 없는 파일 / 최초 업로드부터 수행 필수
+        long sequence = getFileSequence(uuid);
+        saveFile(uuid, sequence, files, this::validate, fileMetadataService::saveUserFile);
+    }
 
-        Path dirPath = Paths.get(fileProp.getFilePath(), uuid); // UUID 폴더
+    @Transactional
+    public void updatePhoto(List<MultipartFile> files, String uuid, Place place) {
+        checkUUID(uuid);
 
-        try {
-            createDirPath(dirPath);
-        } catch (IOException e) {
-            throw new FileException(ERR_FILE_CREATE_DIRECTORY, e.getMessage());
-        }
-
-        saveFile(dirPath, uuid, sequence, files, fileType);
+        long sequence = getFileSequence(uuid);
+        saveFile(uuid, sequence, files, this::validateImage,
+                fileMetadata -> fileMetadataService.savePhotoFile(fileMetadata, place));
     }
 
     // 파일 삭제
@@ -117,139 +89,154 @@ public class FileService {
     public void delete(String uuid, List<Long> fileSeqList) {
         List<File> filesToDelete = fileRepository.findByUUIDAndFileSeq(uuid, fileSeqList);
 
-        if (filesToDelete.isEmpty()) { // 삭제할 파일이 존재하지 않는다면
+        if (filesToDelete.isEmpty()) {
             return;
         }
 
-        filesToDelete.forEach(this::deleteFile); // 파일 삭제
+        filesToDelete.forEach(this::deleteFile);
+    }
+
+    /**
+     * 장소에 연결된 사진(tb_photo_file)과 파일(tb_file)을 모두 삭제한다.
+     * <pre>
+     *  - 이 메서드는 자체 인가 검사를 하지 않는다. 호출자가 먼저 장소 작성자 권한을 확인해야 한다.
+     *    (장소 사진은 장소 작성자만 등록할 수 있다. 현재 호출자: PlaceService.deletePlace)
+     *  - 동시 사진 추가를 막으려면 호출자가 장소 행을 쓰기 락으로 조회한 상태여야 한다.
+     *  - DB 행 삭제와 커밋 후 디스크 삭제 규칙은 공용 로직 deletePhotoFiles의 주석을 따른다.
+     * </pre>
+     *
+     * @param place 삭제할 장소
+     */
+    @Transactional
+    public void deletePlacePhotos(Place place) {
+        requireTransactionForDelete();
+        deletePhotoFiles(photoFileRepository.findByPlaceWithFile(place));
+    }
+
+    /**
+     * 장소 사진 한 장(tb_photo_file)과 그 파일(tb_file, 연결된 tb_user_file 포함)을 삭제한다.
+     * <pre>
+     *  - 이 메서드는 자체 인가 검사를 하지 않는다. 호출자가 먼저 장소 작성자 권한을 확인하고,
+     *    사진이 그 장소에 속하는지 장소 범위 조회로 확인한 뒤 넘겨야 한다.
+     *    (현재 호출자: PlaceService.deletePlacePhoto)
+     *  - 장소 삭제·사진 추가와 직렬화하려면 호출자가 장소 행을 쓰기 락으로 조회한 상태여야 한다.
+     *  - DB 행 삭제와 커밋 후 디스크 삭제 규칙은 공용 로직 deletePhotoFiles의 주석을 따른다.
+     * </pre>
+     *
+     * @param photoFile 삭제할 장소 사진 (파일 엔티티가 함께 조회된 상태)
+     */
+    @Transactional
+    public void deletePlacePhoto(PhotoFile photoFile) {
+        requireTransactionForDelete();
+        deletePhotoFiles(List.of(photoFile));
     }
 
     // 파일 다운로드
     public Resource download(String uuid, List<Long> fileSeqList, HttpHeaders headers) {
         List<File> filesToDownload = fileRepository.findByUUIDAndFileSeq(uuid, fileSeqList);
-        checkFileList(fileSeqList, filesToDownload);
+        return fileDownloadService.download(uuid, fileSeqList, filesToDownload, headers);
+    }
 
-        if (filesToDownload.size() == 1) { // 다운로드 할 파일이 하나라면
-            return downloadFileSingle(headers, filesToDownload);
+    private void saveFile(
+            String uuid, long sequence, List<MultipartFile> files,
+            Consumer<FileMetadata> validator, Consumer<FileMetadata> saveMethod
+    ) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            throw new FileException(ERR_FILE_SAVE_INCORRECT_TRANSACTION);
         }
 
-        return downloadFileZip(uuid, headers, filesToDownload);
+        // 1. 디스크에 쓰기 전에 모든 파일을 검증한다. (거부된 업로드는 디렉토리도 만들지 않는다)
+        Path dirPath = localFileStorageService.resolveDirectory(uuid);
+        List<FileMetadata> metadataList = new ArrayList<>();
+        for (MultipartFile file : files) {
+            FileMetadata fileMetadata = FileMetadata.create(file, dirPath, uuid, sequence, FileType.USER);
+            validator.accept(fileMetadata);
+            metadataList.add(fileMetadata);
+            sequence++;
+        }
+
+        // 2. 검증을 모두 통과한 뒤에만 디렉토리를 만들고 저장한다.
+        localFileStorageService.createDirectory(uuid);
+        List<Path> savedFilePaths = new ArrayList<>();
+        registerRollbackFileCleanup(dirPath, savedFilePaths); // 롤백 발생 시 파일·빈 디렉토리 삭제 콜백 등록
+
+        for (FileMetadata fileMetadata : metadataList) {
+            savedFilePaths.add(fileMetadata.filePath());
+            localFileStorageService.save(fileMetadata);
+            saveMethod.accept(fileMetadata);
+        }
+    }
+
+    // 커밋 시점을 알 수 없으면 아무것도 지우지 않는다
+    private void requireTransactionForDelete() {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            throw new FileException(ERR_FILE_DELETE_INCORRECT_TRANSACTION);
+        }
     }
 
     /**
-     * 파일 저장 로직
-     *
-     * @param dirPath  파일 저장할 폴더 경로
-     * @param uuid     파일 관리 번호
-     * @param sequence 파일 순번
-     * @param files    파일 리스트
-     * @param fileType 저장할 파일 타입
+     * 장소 사진 단건/다건 삭제 공용 로직
+     * <pre>
+     *  - DB 행은 현재 트랜잭션 안에서 테이블당 벌크 삭제 1회로 지운다. (tb_user_file → tb_photo_file → tb_file)
+     *  - 디스크 파일은 트랜잭션이 커밋된 이후에만 삭제한다. 롤백되면 디스크 파일은 그대로 남는다.
+     *  - 커밋 이후 디스크 파일 삭제 실패는 로그만 남기고 요청은 성공으로 처리한다.
+     *  - 벌크 삭제 후 영속성 컨텍스트가 비워지므로 호출자가 들고 있던 엔티티(Place 등)는 준영속 상태가 된다.
+     * </pre>
      */
-    private void saveFile(Path dirPath, String uuid, long sequence, List<MultipartFile> files, FileType fileType) {
-        List<Path> successfullySavedFiles = new ArrayList<>(); // 저장에 성공한 파일 경로 (한건이라도 실패하면 모두 삭제하기 위해 사용)
+    private void deletePhotoFiles(List<PhotoFile> photoFiles) {
+        List<File> filesToDelete = photoFiles.stream()
+                .map(PhotoFile::getFile)
+                .toList();
 
-        for (MultipartFile file : files) {
-            FileMetadata fileMetadata = FileMetadata.create(file, dirPath, uuid, sequence, fileType);
-            checkFileExtension(fileMetadata.extension(), successfullySavedFiles);
-            savePhysicalFile(fileMetadata);
-            saveFileMetadata(
-                    fileMetadata); // TODO: 2026/05/25 여기서 예외가 발생하면 물리 파일 삭제 로직 필요 (스케줄러로 파일 정보 읽어서 매칭안되는 파일 제거하는 로직 추가?)
-            successfullySavedFiles.add(fileMetadata.filePath());
-            sequence++; // 파일 순번 증가
+        if (filesToDelete.isEmpty()) {
+            return;
         }
+
+        List<Path> filePaths = filesToDelete.stream()
+                .map(file -> Path.of(file.getFileSrc()))
+                .toList();
+
+        registerAfterCommitFileCleanup(filePaths); // 커밋 후 디스크 파일 삭제 콜백 등록
+        fileMetadataService.deleteAll(filesToDelete.stream().map(File::getFileSrl).toList());
     }
 
-    private void saveFileMetadata(FileMetadata fileMetadata) {
-        User user = userInfoProvider.getUser();
-        File fileEntity = File.builder()
-                .user(user)
-                .fileNm(fileMetadata.originalName())
-                .fileSrc(fileMetadata.filePath().toString())
-                .fileExtension(fileMetadata.extension())
-                .uploadedAt(LocalDateTime.now())
-                .fileManageSrl(fileMetadata.uuid())
-                .fileSeq(fileMetadata.sequence())
-                .build();
-        fileRepository.save(fileEntity);
-
-        if (fileMetadata.fileType() == FileType.PHOTO) { // 사진 파일이라면
-            PhotoFile photoFile = PhotoFile.builder()
-                    .file(fileEntity)
-                    .user(user)
-                    .build();
-            photoFileRepository.save(photoFile);
-        } else if (fileMetadata.fileType() == FileType.USER) { // 회원 파일이라면
-            UserFile userFile = UserFile.builder()
-                    .file(fileEntity)
-                    .user(user)
-                    .build();
-            userFileRepository.save(userFile);
-        }
+    private void registerRollbackFileCleanup(Path dirPath, List<Path> savedFilePaths) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != TransactionSynchronization.STATUS_COMMITTED) { // 커밋이 아닐땐 모두 롤백처리
+                    savedFilePaths.forEach(localFileStorageService::deleteQuietly);
+                    localFileStorageService.deleteDirectoryIfEmpty(dirPath); // 이번 업로드로 비게 된 디렉토리 정리
+                }
+            }
+        });
     }
 
-    // 해당 경로에 파일이 존재하는지 확인하고 존재하지 않는다면 폴더를 생성한다.
-    private void createDirPath(Path dirPath) throws IOException {
-        if (!Files.exists(dirPath)) { // 폴더가 존재하지 않는다면
-            Files.createDirectories(dirPath); // 폴더 생성
-        }
+    private void registerAfterCommitFileCleanup(List<Path> filePaths) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() { // 커밋된 경우에만 디스크 파일 삭제, 실패해도 예외를 던지지 않는다
+                filePaths.forEach(localFileStorageService::deleteQuietly);
+            }
+        });
     }
 
-    private void savePhysicalFile(FileMetadata fileMetadata) {
-        try {
-            Files.write(fileMetadata.filePath(), fileMetadata.file().getBytes()); // 파일 저장
-        } catch (IOException e) {
-            throw new FileException(ERR_FILE_SAVE, e.getMessage());
-        }
+    private long getFileSequence(String uuid) {
+        List<File> fileList = fileRepository.findByUUID(uuid);
+
+        return fileList.stream() // 존재한다면 해당 fileSeq + 1 존재하지 않는다면 수정할 수 없는 파일 / 최초 업로드부터 수행 필수
+                .max(Comparator.comparing(File::getFileSeq)) // 저장된 fileSeq 중 가장 큰 값을 찾기
+                .map(f -> {
+                    validateOwner(f, ERR_FILE_UPDATE, "파일을 추가할 권한이 존재하지 않습니다.");
+                    return f.getFileSeq() + 1;
+                })
+                .orElseThrow(() -> new FileException(ERR_FILE_UPDATE));
     }
 
     private void deleteFile(File file) {
-        if (!hasAuth(file)) {
-            throw new FileException(ERR_FILE_DELETE, "파일을 삭제할 권한이 존재하지 않습니다.");
-        }
-        Path path = Paths.get(file.getFileSrc());
-
-        try {
-            Files.deleteIfExists(path); // 물리적인 파일 삭제
-            deleteDBFile(file); // 매핑된 DB 데이터 삭제
-        } catch (IOException e) {
-            throw new FileException(ERR_FILE_DELETE, e.getMessage());
-        }
-    }
-
-    private boolean hasAuth(File file) {
-        return userInfoProvider.getUserId().equals(file.getUser().getUserId());
-    }
-
-    private void deleteDBFile(File file) {
-        // UUID는 각 타입간 중복될 수 없으므로 존재하는 하나의 타입에 대해서만 삭제처리
-        userFileRepository.deleteByFileSrl(file.getFileSrl()); // 회원 파일일 경우 삭제
-        photoFileRepository.deleteByFileSrl(file.getFileSrl()); // 사진 파일일 경우 삭제
-
-        fileRepository.delete(file); // 파일 테이블 데이터 삭제
-    }
-
-    private void deletePhysicalFileList(List<Path> successfullySavedFiles) {
-        successfullySavedFiles.forEach(this::deletePhysicalFile);
-    }
-
-    private void deletePhysicalFile(Path p) {
-        try {
-            Files.deleteIfExists(p); // 파일 롤백 - 이미 저장된 파일 삭제
-        } catch (IOException e) {
-            throw new FileException(ERR_FILE_DELETE, e.getMessage());
-        }
-    }
-
-    private boolean isValidExtension(String fileExt) {
-        return fileProp.getFileTypes().contains(fileExt);
-    }
-
-    private void checkFileExtension(String extension, List<Path> successfullySavedFiles) {
-        if (isValidExtension(extension)) { // 유효한 파일 확장자라면 바로 리턴
-            return;
-        }
-        deletePhysicalFileList(successfullySavedFiles); // 유효한 파일 확장자가 아니라면 삭제
-        throw new FileException(ERR_FILE_EXTENSION_NOT_MATCH); // 파일 에러 호출
+        validateOwner(file, ERR_FILE_DELETE, "파일을 삭제할 권한이 존재하지 않습니다.");
+        localFileStorageService.delete(Path.of(file.getFileSrc()));
+        fileMetadataService.delete(file);
     }
 
     private void checkUUID(String uuid) {
@@ -263,112 +250,51 @@ public class FileService {
         }
     }
 
-    private Resource downloadFileSingle(HttpHeaders headers, List<File> filesToDownload) {
-        File file = filesToDownload.get(0);
-        Path path = Paths.get(file.getFileSrc());
-        checkFilePath(path);
-        return downloadFile(headers, path, file);
+    private void validateOwner(File file, ExceptionCode exceptionCode, String message) {
+        if (!userInfoProvider.getUserId().equals(file.getUser().getUserId())) {
+            throw new FileException(exceptionCode, message);
+        }
     }
 
-    private UrlResource downloadFileZip(String uuid, HttpHeaders headers, List<File> filesToDownload) {
-        try {
-            Path tempZipPath = Files.createTempFile(uuid,
-                    ".zip"); // TODO: 2026/05/25 파일 다운로드 후 해당 파일 삭제 로직 추가 필요 (스케줄러)
-            makeZipFile(filesToDownload, tempZipPath);
-            String filename = UUID.randomUUID() + ".zip";
-            setUpDownloadHeader(filename, headers, tempZipPath);
-            headers.add(HttpHeaders.CONTENT_TYPE, "application/zip");
-            return new UrlResource(tempZipPath.toUri());
+    private void validate(FileMetadata fileMetadata) {
+        if (!fileProp.getFileTypes().contains(fileMetadata.extension())) {
+            throw new FileException(ERR_FILE_EXTENSION_NOT_MATCH);
+        }
+    }
+
+    /**
+     * 장소 사진용 이미지 검증
+     * <pre>
+     *  1. 확장자가 이미지 화이트리스트(file.imageTypes)에 있는지 확인한다. (대소문자 무시, 미설정 시 모두 거부)
+     *  2. 파일 앞부분 시그니처로 실제 이미지 형식을 판별하고, 확장자와 일치하는지 확인한다.
+     * </pre>
+     */
+    private void validateImage(FileMetadata fileMetadata) {
+        String extension = fileMetadata.extension().toLowerCase(Locale.ROOT);
+        List<String> imageTypes = fileProp.getImageTypes();
+        boolean allowed = imageTypes != null && imageTypes.stream()
+                .anyMatch(imageType -> imageType != null && imageType.toLowerCase(Locale.ROOT).equals(extension));
+
+        if (extension.isEmpty() || !allowed) {
+            throw new FileException(ERR_FILE_EXTENSION_NOT_MATCH);
+        }
+
+        byte[] header = readHeader(fileMetadata.file());
+        boolean validImage = ImageFormat.detect(header)
+                .filter(format -> format.supportsExtension(extension))
+                .isPresent();
+
+        if (!validImage) {
+            throw new FileException(ERR_FILE_INVALID_IMAGE);
+        }
+    }
+
+    private byte[] readHeader(MultipartFile file) {
+        try (InputStream inputStream = file.getInputStream()) {
+            return inputStream.readNBytes(ImageFormat.HEADER_LENGTH);
         } catch (IOException e) {
-            throw new FileException(ERR_FILE_FAIL_DOWNLOAD, e.getMessage());
+            log.warn("업로드 파일 헤더를 읽는데 실패했습니다.", e);
+            throw new FileException(ERR_FILE_INVALID_IMAGE);
         }
-    }
-
-    private void makeZipFile(List<File> filesToDownload, Path tempZipPath) {
-        try (ZipOutputStream zipOutputStream = new ZipOutputStream(Files.newOutputStream(tempZipPath))) {
-            Map<String, Integer> filenameCountMap = new HashMap<>();
-            byte[] buffer = new byte[8192];
-
-            for (File file : filesToDownload) {
-                Path filePath = Paths.get(file.getFileSrc());
-                checkFilePath(filePath);
-                String fileName = generateUniqueFilename(file, filenameCountMap);
-                writeZipStream(zipOutputStream, fileName, filePath, buffer);
-            }
-            zipOutputStream.finish();
-        } catch (IOException e) {
-            throw new FileException(ERR_FILE_FAIL_DOWNLOAD, e.getMessage());
-        }
-    }
-
-    private void writeZipStream(
-            ZipOutputStream zipOutputStream, String fileName, Path filePath, byte[] buffer
-    ) throws IOException {
-
-        zipOutputStream.putNextEntry(new ZipEntry(fileName));
-        try (InputStream inputStream = Files.newInputStream(filePath)) {
-            int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                zipOutputStream.write(buffer, 0, bytesRead);
-            }
-        }
-        zipOutputStream.closeEntry();
-    }
-
-    private Resource downloadFile(HttpHeaders headers, Path path, File file) {
-        try {
-            Resource resource = new UrlResource(path.toUri());
-
-            setUpDownloadHeader(file.getFileNm(), headers, path);
-            headers.add(HttpHeaders.CONTENT_TYPE, "application/octet-stream");
-
-            return resource;
-        } catch (IOException e) {
-            throw new FileException(ERR_FILE_FAIL_DOWNLOAD, e.getMessage());
-        }
-    }
-
-    // 원본 파일명으로 다운로드 할 수 있게 헤더 설정
-    private void setUpDownloadHeader(String file, HttpHeaders headers, Path path) throws IOException {
-        String filename = URLEncoder.encode(file, StandardCharsets.UTF_8).replace("+", "%20");
-        headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"");
-        headers.add(HttpHeaders.CONTENT_LENGTH, String.valueOf(Files.size(path)));
-    }
-
-    private void checkFileList(List<Long> fileSeqList, List<File> filesToDownload) {
-        if (filesToDownload.isEmpty()) {
-            throw new FileException(ERR_FILE_NOT_EXIST);
-        }
-
-        if (fileSeqList.size() != filesToDownload.size()) {
-            throw new FileException(ERR_FILE_CANNOT_DOWNLOAD, "요청한 파일과 실제 저장된 파일의 개수가 일치하지 않습니다.");
-        }
-    }
-
-    private void checkFilePath(Path path) {
-        if (!Files.exists(path) || !Files.isRegularFile(path)) { // 파일이 존재하지 않거나 파일 형태가 아니라면
-            throw new FileException(ERR_FILE_NOT_EXIST, path + "에 파일이 존재하지 않습니다.");
-        }
-    }
-
-    private String generateUniqueFilename(File file, Map<String, Integer> fileMap) {
-        String filename = file.getFileNm();
-
-        if (fileMap.containsKey(filename)) { // 중복 파일명 처리
-            int count = fileMap.get(filename);
-            fileMap.put(filename, count + 1);
-            return appendDuplicateSuffix(filename, count);
-        }
-
-        fileMap.put(filename, 1);
-        return filename;
-    }
-
-    private String appendDuplicateSuffix(String filename, int count) {
-        int idx = filename.lastIndexOf(".");
-        if (idx > 0) {
-            return filename.substring(0, idx) + "(" + count + ")" + filename.substring(idx);
-        }
-        return filename + "(" + count + ")";
     }
 }

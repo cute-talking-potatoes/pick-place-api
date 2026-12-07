@@ -1,0 +1,112 @@
+# 결정 기록
+
+새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
+
+## 2026-12-02 — PR #17 리뷰 대응: 참조 있는 장소 삭제 거부, PATCH 빈 문자열 삭제 (pr17-review-fixes)
+
+- 배경: PR #17 리뷰(naayoung) P2 두 건. 북마크가 연결된 장소 삭제가 FK 위반으로 롤백되고, 장소 수정에서 선택 항목을 빈 문자열로 보내도 기존 값이 남았다.
+- 결정: 장소를 참조하는 tb_bookmark·tb_place_review·tb_photo가 있으면 삭제를 거부하고 409 `ERR_PLACE_HAS_REFERENCES`로 응답한다(사용자 결정, 확인은 장소 행 쓰기 락·작성자 권한 확인 뒤). PATCH는 null=변경 없음, 선택 항목 빈 문자열=값 삭제(null 저장), 장소명 빈 문자열=`ERR_PLACE_INVALID_TITLE`.
+- 고려한 대안: 연관 데이터 함께 삭제(다른 사용자의 북마크·후기가 사라져 기각), 논리 삭제(스키마 변경 필요·HIGH, 추후 검토).
+- 영향과 후속 작업: 프론트는 장소 삭제의 409를 처리해야 한다. minor 남음 — 컨트롤러 409 계약 테스트 없음(F1), 생성 시 빈 값은 ""·수정 시 null로 표현이 다름(F2).
+- 관련 task_id와 증거 경로: `pr17-review-fixes` — `docs/agent-context/evidence/pr17-review-fixes/` (MEDIUM, GATE: PASSED, user-approval approved)
+
+## 2026-11-03 — 장소 등록 응답 plSrl·사진 개별 삭제 API (place-photo-manage)
+
+- 배경: 알려진 이슈 #8(등록 응답에 생성 ID 없음), #19(사진 개별 삭제 API 없음).
+- 결정:
+  - `POST /api/place` 응답 data를 `{ plSrl }`로 바꿨다. 하위 호환이다.
+  - `DELETE /api/place/{plSrl}/photos/{photoFileSrl}`를 추가했다. 처리 순서는 장소 행 락 → 작성자 인가 → 해당 장소 소속 사진만 조회 → 행 bulk 삭제 → 커밋 후 디스크 삭제다.
+  - 없는 사진과 다른 장소의 사진은 같은 응답(`ERR_PLACE_PHOTO_NOT_FOUND`)으로 구분하지 않는다.
+  - 단건 삭제와 다건 삭제는 FileService의 공용 로직을 쓴다.
+- 고려한 대안: photoFileSrl만으로 사진을 조회한 뒤 장소를 비교하기(IDOR 회귀 위험이 있어 쿼리에서 장소 범위로 조회하는 방식 채택).
+- 영향과 후속 작업:
+  - 사진 순서 변경 API는 아직 없다.
+  - 일반 파일 삭제 `FileService.delete`는 락 없이 커밋 전에 디스크를 지운다(#17, 별도 이슈).
+  - 같은 사진을 동시에 삭제하는 경우는 MySQL에서 검증하지 않았다(H2만).
+- 관련 task_id와 증거 경로: `place-photo-manage` — `docs/agent-context/evidence/place-photo-manage/`
+  - HIGH, 재시도 없이 GATE PASSED, 테스트 148건
+  - dependency-scan·sast는 사용자 승인으로 waive했다(의존성 변경 없음, 도구 없음).
+
+## 2026-11-03 — 장소 상세 조회 API (place-detail-api)
+
+- 배경: 지도 마커 클릭 후 보여줄 상세 화면용 API가 없었다.
+- 결정:
+  - `GET /api/place/{plSrl}`를 추가했다. 응답은 `PlaceDetailResponse`로, 장소 필드, 사진(오름차순), createdAt/updatedAt, isOwner를 담는다.
+  - 작성자 user_id(createdBy)는 응답에 넣지 않고, 작성자인지 여부만 isOwner로 알린다.
+  - readOnly 트랜잭션, 락 없음, 사진 JOIN FETCH 1회.
+  - 없는 장소는 기존 `ERR_PLACE_NOT_FOUND`(400)를 유지했다.
+- 고려한 대안: 작성자 아이디를 노출하기(개인정보 노출을 이유로 기각), 404로 바꾸기(Q8 미결이라 보류).
+- 영향과 후속 작업:
+  - 공개 범위(Q4)를 도입할 때 상세 조회와 지도 조회에 같은 필터를 적용해야 한다. 그러지 않으면 IDOR가 된다.
+  - 경로 변수 타입 불일치(`/api/place/abc`)는 공통 에러 형식이 아니다(GlobalExceptionHandler 후속 과제).
+  - 사진 정렬 테스트가 약하다(minor).
+- 관련 task_id와 증거 경로: `place-detail-api` — `docs/agent-context/evidence/place-detail-api/`
+  - MEDIUM, GATE PASSED, 테스트 128건
+  - api-contract-tests는 MockMvc 컨트롤러 테스트로 기록했다.
+  - dependency-scan은 사용자 승인으로 waive했다(의존성 변경 없음, 도구 없음).
+
+## 2026-11-03 — 장소·파일 보안·정합성 결함 수정 (place-file-hardening)
+
+- 배경: 알려진 이슈 #1(세션 쿠키 설정 미적용), #3(장소 삭제 시 사진 미정리), #4(오류 응답에 서버 경로 노출), #5(사진 업로드 검증 부족).
+- 결정:
+  - 세션 설정을 최상위 `server.servlet.session.*`로 옮겼다.
+  - FileException 메시지에서 경로·IOException을 빼고 로그로만 남긴다.
+  - 장소 사진은 `file.imageTypes`(.jpg .jpeg .png .gif .webp, 대소문자 무시)와 매직 바이트로 검증한다.
+  - 장소 삭제 시 사진·파일 행을 bulk 삭제하고 디스크 파일은 커밋 후에만 지운다.
+  - 장소 수정·삭제는 장소 행을 PESSIMISTIC_WRITE로 잠근다.
+  - 실DB 검증용으로 `testRuntimeOnly 'com.h2database:h2'`(2.4.240)를 추가했다.
+- 고려한 대안: 동시성은 DB FK에 의존하기(DDL 미확인으로 기각), 통합 테스트는 Testcontainers(Docker 미기동, 사용자가 H2 선택).
+- 영향과 후속 작업:
+  - 사진 업로드에 새 오류 코드 `ERR_FILE_INVALID_IMAGE`가 생겼다.
+  - 운영에서는 `SESSION_COOKIE_SECURE=true`가 필요하다.
+  - 남은 minor 이슈:
+    - 락 타임아웃 힌트가 없다(InnoDB 기본 50초 대기).
+    - 수정 중 큰 업로드가 락을 오래 잡는다.
+    - H2와 InnoDB는 동작이 다르다. MySQL Testcontainers는 후속 과제다.
+    - Bookmark·Photo·PlaceReview가 장소를 참조하면 삭제가 실패할 수 있다.
+    - polyglot 이미지를 막지 못한다.
+- 관련 task_id와 증거 경로: `place-file-hardening` — `docs/agent-context/evidence/place-file-hardening/`
+  - HIGH, 재시도 1회
+  - 1회차: FAILED. concurrency-review가 failed였고 important 2건(동시성, 실DB 미검증)이 나왔다.
+  - 2회차: GATE PASSED. 테스트 116건이다.
+  - waive(사용자 승인): api-contract-tests, dependency-scan, sast. 도구가 없어서다.
+
+## 2026-11-03 — 이슈 #14 테스트 자산 정리
+
+- 배경: `feature/#14`에 수동 테스트용 자산(Q16)이 남아 있어 `main`에 PR을 올리기 전에 정리가 필요했다.
+- 결정(사용자 승인): `PlacePageController`·`static/test/place.html` 삭제, 미추적 `templates/file-test.html` 삭제, `FileController`의 주석 처리 테스트 코드와 `SecurityConfig`의 `/test/place` 허용은 커밋 상태로 되돌림, `/files/` 업로드 디렉토리를 `.gitignore`에 추가(디스크 파일은 유지).
+- 고려한 대안: 프론트 연동 전까지 테스트 페이지 유지(사용자가 삭제 선택).
+- 영향과 후속 작업: 지도 수동 테스트 페이지가 없어진다. 샌드박스에서 시작된 Gradle 데몬이 `.gradle` 잠금 파일 쓰기를 막아 검사가 환경 문제로 실패했고, `--no-daemon`으로 다시 실행해 통과했다.
+- 관련 task_id와 증거 경로: `issue14-cleanup` — `docs/agent-context/evidence/issue14-cleanup/` (LOW, unit-tests·lint·build passed, GATE: PASSED)
+
+## 2026-11-03 — devhub를 hub 최신(e307d5f)으로 업데이트
+
+- 배경: `devhub status`가 `external_skills must be <plugin>:<skill>` 오류로 실패했다. 설치된 devhub CLI는 hub `3ae5e1a`부터 생긴 `superpowers:<이름>` 형식을 요구하는데, `hub.lock`은 그 이전 `ed3e189`에 고정되어 예전 형식(`test-driven-development`)의 에이전트 정의를 읽고 있었다.
+- 결정: `devhub update --latest` → `devhub sync`로 `e307d5f`에 맞췄다. 생성 파일(CLAUDE.md, AGENTS.md, `.claude/`, `.codex/`, `.agents/`)을 바꿨고 overlay는 비어 있어 덮어쓴 수정은 없다.
+- 고려한 대안: hub 저장소를 직접 고치기(원격 main에 이미 수정이 있어 불필요).
+- 영향과 후속 작업: 플러그인 Skill이 선택적 보조로 표시되고, `docs/agent-context/gate-policy.json`으로 `lint`·`integration-tests`·`api-contract-tests`를 해당 없음으로 선언할 수 있게 됐다(사용자만 작성). `.devhub/hub.lock` 변경은 커밋 대상이다. 로컬 hub 클론(`~/.devhub/hub`)은 원격보다 4커밋 뒤처져 있다(devhub는 스냅샷을 쓰므로 동작에는 영향 없음).
+- 관련 task_id와 증거 경로: 없음(설정 작업, `devhub status` → `clean`)
+
+## 2026-11-02 — 린트 도입: Checkstyle(네이버 컨벤션 v1.2 + 커스텀)
+
+- 배경: 린트 도구가 없어 모든 작업의 품질 게이트가 `lint` UNVERIFIED에서 멈췄다(Q20). IntelliJ에는 네이버 코딩 컨벤션 v1.2 스킴(들여쓰기 공백 4칸)이 설정되어 있었지만 터미널·에이전트에서는 검사할 수 없었다.
+- 결정: Gradle `checkstyle` 플러그인(10.21.2)과 네이버 공식 규칙(`naver/hackday-conventions-java`)을 `config/checkstyle/`에 두고 `maxWarnings = 0`으로 강제한다. 커스텀: 탭 대신 공백 4칸, enum의 닫는 `;` 단독 줄 허용, `UUID` 약어 허용, test 코드의 한글 메서드명 허용. 기존 코드는 import를 네이버 순서로 재정렬하고 `static final` 순서·120자 초과·파일 끝 줄바꿈을 고쳤다(로직 변경 없음).
+- 고려한 대안: gate-policy.json으로 lint를 n/a 선언(사용자가 보류), 현재 import 순서에 규칙을 맞추기(IntelliJ 스킴과 어긋나 기각), 한글 테스트명을 영문으로 변경(86곳 수정 부담으로 기각).
+- 영향과 후속 작업: `./gradlew build`가 린트 위반에서 실패한다. IntelliJ CheckStyle-IDEA 플러그인의 규칙도 같은 파일로 바꿔야 IDE와 검사 기준이 일치한다.
+- 관련 task_id와 증거 경로: 없음(설정 작업, `./gradlew checkstyleMain checkstyleTest` 경고 0건, `./gradlew build` 통과·테스트 72/72)
+
+## 2026-10-23 — 프로젝트 문서화(docs/project/) 및 devhub 연결 점검
+
+- 배경: 사용자 요청으로 커밋·코드 기반 개발 현황, API 명세 문서화와 devhub 에이전트 동작 점검을 수행.
+- 결정: 사람용 문서는 `docs/project/`(01~08)에 두고, 에이전트 운영 기록은 이 디렉토리에 유지한다. 코드는 수정하지 않았다(문서만 작성, LOW·직접 처리).
+- 고려한 대안: Claude Docs 등 외부 문서 — 사용자가 저장소 `docs/` 하위를 지정해 채택하지 않음.
+- 영향과 후속 작업: 발견한 이슈는 `docs/project/06-known-issues-and-todos.md`, 미결 질문은 `07-open-questions.md`. 린트 도구 부재로 모든 작업의 게이트가 `lint` UNVERIFIED가 됨(Q20).
+- 관련 task_id와 증거 경로: `devhub-smoke-baseline` — `docs/agent-context/evidence/devhub-smoke-baseline/` (unit-tests 72/72 passed, build passed, GATE: UNVERIFIED — lint missing, waive 안 함)
+
+## YYYY-MM-DD — <결정 제목>
+
+- 배경:
+- 결정:
+- 고려한 대안:
+- 영향과 후속 작업:
+- 관련 task_id와 증거 경로:
