@@ -1,8 +1,19 @@
 package talkingpotatoes.pickplaceapi.user.service;
 
-import lombok.RequiredArgsConstructor;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.*;
+
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import lombok.RequiredArgsConstructor;
+import talkingpotatoes.pickplaceapi.file.domain.ImageFormat;
 import talkingpotatoes.pickplaceapi.file.domain.entity.File;
 import talkingpotatoes.pickplaceapi.file.repository.UserFileRepository;
 import talkingpotatoes.pickplaceapi.global.exception.AuthException;
@@ -14,16 +25,17 @@ import talkingpotatoes.pickplaceapi.user.domain.entity.User;
 import talkingpotatoes.pickplaceapi.user.domain.entity.UserDetails;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserDetailsRepository;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
-import talkingpotatoes.pickplaceapi.user.dto.*;
-import java.util.*;
-import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.*;
+import talkingpotatoes.pickplaceapi.user.dto.OnboardingRequest;
+import talkingpotatoes.pickplaceapi.user.dto.OnboardingResponse;
+import talkingpotatoes.pickplaceapi.user.dto.PreferenceRequest;
+import talkingpotatoes.pickplaceapi.user.dto.ProfileImageResponse;
+import talkingpotatoes.pickplaceapi.user.dto.ProfileRequest;
+import talkingpotatoes.pickplaceapi.user.dto.ProfileResponse;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ProfileService {
-    private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp");
-    private final jakarta.persistence.EntityManager entityManager;
     private final UserInfoProvider userInfoProvider;
     private final UserRepository userRepository;
     private final UserDetailsRepository detailsRepository;
@@ -79,7 +91,9 @@ public class ProfileService {
                 .map(mapping -> mapping.getFile())
                 .filter(value -> value.getUser().getUserSrl().equals(user.getUserSrl()))
                 .orElseThrow(() -> new PickPlaceException(ERR_USER_IMAGE_NOT_FOUND));
-        if (!image(file)) throw new PickPlaceException(ERR_USER_INVALID_IMAGE);
+        if (!image(file)) {
+            throw new PickPlaceException(ERR_USER_INVALID_IMAGE);
+        }
         writableDetails(user).changeProfileImage(fileSrl);
         return ProfileImageResponse.from(file);
     }
@@ -91,12 +105,10 @@ public class ProfileService {
     }
 
     private User lockedUser() {
-        // 상세 행이 없는 최초 요청도 동일한 회원 행을 잠가 중복 생성과 취향 덮어쓰기를 직렬화한다.
-        Long id = userInfoProvider.getUser().getUserSrl();
-        User user = userRepository.findForUpdateById(id).orElseThrow(() -> new AuthException(ERR_AUTH_USER_NOT_FOUND));
-        // 인증 조회로 이미 관리 중인 엔티티도 잠금 대기 후 최신 완료 상태를 읽어야 한다.
-        entityManager.refresh(user);
-        return user;
+        // 트랜잭션의 첫 조회에서 잠가야 MySQL REPEATABLE READ에서도 직전 요청의 상세 생성이 보인다.
+        Long id = userInfoProvider.getUserSrl();
+        return userRepository.findForUpdateById(id)
+                .orElseThrow(() -> new AuthException(ERR_AUTH_USER_NOT_FOUND));
     }
 
     private UserDetails details(User user) {
@@ -110,7 +122,9 @@ public class ProfileService {
     }
 
     private Set<Preference> validatePreferences(List<PreferenceRequest> requests, boolean requireOnboarding) {
-        if (requests == null || requests.size() > 40) throw new PickPlaceException(ERR_USER_INVALID_PREFERENCE);
+        if (requests == null || requests.size() > 40) {
+            throw new PickPlaceException(ERR_USER_INVALID_PREFERENCE);
+        }
         Set<Preference> values = new LinkedHashSet<>();
         for (PreferenceRequest request : requests) {
             if (request == null || !values.add(new Preference(request.category(), request.value()))) {
@@ -120,7 +134,9 @@ public class ProfileService {
         if (requireOnboarding) {
             Set<PreferenceCategory> categories = new HashSet<>();
             values.forEach(value -> categories.add(value.getCategory()));
-            if (!categories.containsAll(Set.of(PreferenceCategory.BACKGROUND, PreferenceCategory.TIME_SLOT, PreferenceCategory.STYLE))) {
+            Set<PreferenceCategory> required = Set.of(
+                    PreferenceCategory.BACKGROUND, PreferenceCategory.TIME_SLOT, PreferenceCategory.STYLE);
+            if (!categories.containsAll(required)) {
                 throw new PickPlaceException(ERR_USER_INVALID_PREFERENCE);
             }
         }
@@ -133,7 +149,8 @@ public class ProfileService {
                 .map(mapping -> mapping.getFile()).filter(file -> ownedImage(file, user))
                 .map(ProfileImageResponse::from).orElse(null);
         return new ProfileResponse(user.getUserSrl(), user.getUserId(), user.getNickname(), user.getEmail(),
-                user.isOnboardingCompleted(), details.getPreferredTransport(), details.getStartPoint(), details.getStartCd(),
+                user.isOnboardingCompleted(), details.getPreferredTransport(), details.getStartPoint(),
+                details.getStartCd(),
                 details.getLatitude(), details.getLongitude(), preferences(details), image);
     }
 
@@ -148,12 +165,17 @@ public class ProfileService {
     }
 
     private boolean image(File file) {
-        if (file.getFileExtension() == null) return false;
-        String extension = file.getFileExtension().toLowerCase(Locale.ROOT);
+        if (file.getFileExtension() == null) {
+            return false;
+        }
+        String extension = file.getFileExtension();
         // 공통 FileMetadata는 점을 포함한 확장자를 저장한다.
-        if (extension.startsWith(".")) extension = extension.substring(1);
-        return IMAGE_EXTENSIONS.contains(extension);
+        String normalizedExtension = extension.startsWith(".") ? extension : "." + extension;
+        return Arrays.stream(ImageFormat.values())
+                .anyMatch(format -> format.supportsExtension(normalizedExtension));
     }
 
-    private String trim(String value) { return value == null || value.isBlank() ? null : value.trim(); }
+    private String trim(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
 }

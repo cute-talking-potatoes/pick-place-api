@@ -26,6 +26,14 @@ public class UserInfoProvider {
     private final UserRepository userRepository;
 
     public String getUserId() {
+        return sessionPrincipal().userId();
+    }
+
+    public Long getUserSrl() {
+        return sessionPrincipal().userSrl();
+    }
+
+    private SessionUserPrincipal sessionPrincipal() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {
             throw new AuthException(ERR_AUTH_REQUIRED);
@@ -36,7 +44,7 @@ public class UserInfoProvider {
             throw new AuthException(ERR_AUTH_INVALID_SESSION);
         }
 
-        return sessionUserPrincipal.userId();
+        return sessionUserPrincipal;
     }
 
     public User getUser() {
