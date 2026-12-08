@@ -1,13 +1,24 @@
 package talkingpotatoes.pickplaceapi.user.integration;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.EntityManager;
 import talkingpotatoes.pickplaceapi.file.domain.entity.File;
 import talkingpotatoes.pickplaceapi.file.domain.entity.UserFile;
 import talkingpotatoes.pickplaceapi.file.repository.FileRepository;
@@ -16,15 +27,10 @@ import talkingpotatoes.pickplaceapi.user.domain.entity.User;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserDetailsRepository;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
 import talkingpotatoes.pickplaceapi.user.service.AuthService;
-import jakarta.persistence.EntityManager;
-import java.time.LocalDateTime;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@TestPropertySource(locations = "classpath:profile-h2.properties")
 @Transactional
 class ProfileIntegrationTest {
     @Autowired MockMvc mvc;
@@ -79,16 +85,22 @@ class ProfileIntegrationTest {
         mvc.perform(put("/api/users/me/onboarding").session(session).with(csrf())
                 .contentType("application/json").content("{\"preferences\":" + PREFERENCES + "}"))
                 .andExpect(status().isOk());
-        entityManager.flush(); entityManager.clear();
+        entityManager.flush();
+        entityManager.clear();
+        String profileBody = "{\"nickname\":\" 새 이름 \",\"preferredTransport\":\"WALK\","
+                + "\"latitude\":37.5,\"longitude\":127.0,\"preferences\":"
+                + PREFERENCES.replace("자연", "건물") + "}";
         mvc.perform(put("/api/users/me").session(session).with(csrf()).contentType("application/json")
-                .content("{\"nickname\":\" 새 이름 \",\"preferredTransport\":\"WALK\",\"latitude\":37.5,\"longitude\":127.0,\"preferences\":" + PREFERENCES.replace("자연", "건물") + "}"))
+                .content(profileBody))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.nickname").value("새 이름"));
-        entityManager.flush(); entityManager.clear();
+        entityManager.flush();
+        entityManager.clear();
         mvc.perform(get("/api/users/me").session(session))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.onboardingCompleted").value(true))
                 .andExpect(jsonPath("$.data.preferences[0].value").value("건물"))
                 .andExpect(jsonPath("$.data.preferredTransport").value("WALK"));
-        assertEquals(3L, entityManager.createNativeQuery("select count(*) from tb_preference", Long.class).getSingleResult());
+        assertEquals(3L, entityManager.createNativeQuery("select count(*) from tb_preference", Long.class)
+                .getSingleResult());
     }
 
     @Test
@@ -106,15 +118,16 @@ class ProfileIntegrationTest {
     @Test
     void invalidProfileInputsAreRejectedBeforeMutation() throws Exception {
         String[] bodies = {
-                "{\"nickname\":\" \",\"preferences\":[]}",
-                "{\"nickname\":\"valid\",\"latitude\":37,\"preferences\":[]}",
-                "{\"nickname\":\"valid\",\"latitude\":91,\"longitude\":127,\"preferences\":[]}",
-                "{\"nickname\":\"valid\",\"preferredTransport\":\"PLANE\",\"preferences\":[]}",
-                "{\"nickname\":\"valid\",\"preferences\":[null]}",
-                "{\"nickname\":\"valid\",\"preferences\":[{\"category\":\"UNKNOWN\",\"value\":\"x\"}]}"
+            "{\"nickname\":\" \",\"preferences\":[]}",
+            "{\"nickname\":\"valid\",\"latitude\":37,\"preferences\":[]}",
+            "{\"nickname\":\"valid\",\"latitude\":91,\"longitude\":127,\"preferences\":[]}",
+            "{\"nickname\":\"valid\",\"preferredTransport\":\"PLANE\",\"preferences\":[]}",
+            "{\"nickname\":\"valid\",\"preferences\":[null]}",
+            "{\"nickname\":\"valid\",\"preferences\":[{\"category\":\"UNKNOWN\",\"value\":\"x\"}]}"
         };
         for (String body : bodies) {
-            mvc.perform(put("/api/users/me").session(session).with(csrf()).contentType("application/json").content(body))
+            mvc.perform(put("/api/users/me").session(session).with(csrf())
+                            .contentType("application/json").content(body))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false));
         }
         assertEquals("나영", users.findById(user.getUserSrl()).orElseThrow().getNickname());
@@ -136,7 +149,8 @@ class ProfileIntegrationTest {
 
     @Test
     void onlyOwnUserImageCanBeSelectedAndRemoved() throws Exception {
-        User other = users.save(User.createLocalUser("other", "o@example.com", "encoded", "other", LocalDateTime.now()));
+        User other = users.save(User.createLocalUser(
+                "other", "o@example.com", "encoded", "other", LocalDateTime.now()));
         File own = image(user, ".JPG");
         File foreign = image(other, "png");
         File document = image(user, "pdf");
@@ -154,8 +168,10 @@ class ProfileIntegrationTest {
         mvc.perform(put("/api/users/me/profile-image").session(session).with(csrf())
                 .contentType("application/json").content("{\"fileSrl\":" + own.getFileSrl() + "}"))
                 .andExpect(status().isOk());
-        entityManager.flush(); entityManager.clear();
-        mvc.perform(get("/api/users/me").session(session)).andExpect(jsonPath("$.data.profileImage.fileSrl").value(own.getFileSrl()));
+        entityManager.flush();
+        entityManager.clear();
+        mvc.perform(get("/api/users/me").session(session))
+                .andExpect(jsonPath("$.data.profileImage.fileSrl").value(own.getFileSrl()));
         mvc.perform(delete("/api/users/me/profile-image").session(session).with(csrf())).andExpect(status().isOk());
         mvc.perform(get("/api/users/me").session(session)).andExpect(jsonPath("$.data.profileImage").isEmpty());
         assertTrue(files.existsById(own.getFileSrl()));
@@ -169,7 +185,8 @@ class ProfileIntegrationTest {
                 .andExpect(status().isOk());
         userFiles.deleteByFileSrl(own.getFileSrl());
         files.deleteById(own.getFileSrl());
-        entityManager.flush(); entityManager.clear();
+        entityManager.flush();
+        entityManager.clear();
         mvc.perform(get("/api/users/me").session(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.profileImage").isEmpty());
     }
@@ -187,8 +204,27 @@ class ProfileIntegrationTest {
     }
 
     @Test
+    void trimsNicknameAndPreferenceBeforeLengthValidation() throws Exception {
+        String nickname = "n".repeat(50);
+        String preference = "p".repeat(40);
+        String values = PREFERENCES.replace("자연", preference + " ");
+
+        mvc.perform(put("/api/users/me/onboarding").session(session).with(csrf())
+                        .contentType("application/json").content("{\"preferences\":" + values + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.preferences[0].value").value(preference));
+
+        mvc.perform(put("/api/users/me").session(session).with(csrf())
+                        .contentType("application/json")
+                        .content("{\"nickname\":\"" + nickname + " \",\"preferences\":" + values + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.nickname").value(nickname));
+    }
+
+    @Test
     void anotherSessionCanOnlyEditItsOwnProfile() throws Exception {
-        User other = users.save(User.createLocalUser("other", "o@example.com", "encoded", "other", LocalDateTime.now()));
+        User other = users.save(User.createLocalUser(
+                "other", "o@example.com", "encoded", "other", LocalDateTime.now()));
         MockHttpSession otherSession = new MockHttpSession();
         otherSession.setAttribute(AuthService.AUTH_SESSION_USER_SRL, other.getUserSrl());
         mvc.perform(put("/api/users/me").session(otherSession).with(csrf()).contentType("application/json")
@@ -199,8 +235,10 @@ class ProfileIntegrationTest {
     }
 
     private File image(User owner, String extension) {
-        File file = files.save(File.builder().user(owner).fileExtension(extension).fileNm("test." + extension)
-                .fileSrc("/private/files/test").fileManageSrl(java.util.UUID.randomUUID().toString()).fileSeq(1L).build());
+        File file = files.save(File.builder()
+                .user(owner).fileExtension(extension).fileNm("test." + extension)
+                .fileSrc("/private/files/test").fileManageSrl(UUID.randomUUID().toString())
+                .fileSeq(1L).build());
         userFiles.save(UserFile.builder().user(owner).file(file).build());
         return file;
     }
