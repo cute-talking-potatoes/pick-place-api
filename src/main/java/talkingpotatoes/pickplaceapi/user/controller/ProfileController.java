@@ -1,14 +1,27 @@
 package talkingpotatoes.pickplaceapi.user.controller;
 
+import static talkingpotatoes.pickplaceapi.global.api.SuccessCode.*;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import talkingpotatoes.pickplaceapi.global.api.ApiResponse;
-import talkingpotatoes.pickplaceapi.user.dto.*;
+import talkingpotatoes.pickplaceapi.user.dto.OnboardingRequest;
+import talkingpotatoes.pickplaceapi.user.dto.OnboardingResponse;
+import talkingpotatoes.pickplaceapi.user.dto.ProfileImageRequest;
+import talkingpotatoes.pickplaceapi.user.dto.ProfileImageResponse;
+import talkingpotatoes.pickplaceapi.user.dto.ProfileRequest;
+import talkingpotatoes.pickplaceapi.user.dto.ProfileResponse;
 import talkingpotatoes.pickplaceapi.user.service.ProfileService;
-import java.util.List;
-import static talkingpotatoes.pickplaceapi.global.api.SuccessCode.*;
 
 @RestController
 @RequestMapping("/api/users/me")

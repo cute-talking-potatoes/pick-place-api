@@ -1,17 +1,34 @@
 package talkingpotatoes.pickplaceapi.user.domain.entity;
 
-import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import talkingpotatoes.pickplaceapi.global.domain.entity.BaseEntity;
-import talkingpotatoes.pickplaceapi.user.domain.PreferredTransport;
 import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-@Table(name = "tb_user_details", uniqueConstraints = @UniqueConstraint(name = "uk_user_details_user", columnNames = "user_srl"))
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import talkingpotatoes.pickplaceapi.global.domain.entity.BaseEntity;
+import talkingpotatoes.pickplaceapi.user.domain.PreferredTransport;
+
+@Table(
+        name = "tb_user_details",
+        uniqueConstraints = @UniqueConstraint(name = "uk_user_details_user", columnNames = "user_srl")
+)
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -38,7 +55,8 @@ public class UserDetails extends BaseEntity {
     private Long profileFileSrl;
     @ElementCollection
     @CollectionTable(name = "tb_preference", joinColumns = @JoinColumn(name = "user_details_srl"),
-            uniqueConstraints = @UniqueConstraint(name = "uk_user_preference", columnNames = {"user_details_srl", "preference_category", "preference_type"}))
+            uniqueConstraints = @UniqueConstraint(name = "uk_user_preference",
+                    columnNames = {"user_details_srl", "preference_category", "preference_type"}))
     private Set<Preference> preferences = new LinkedHashSet<>();
 
     public static UserDetails create(User user) {
@@ -47,7 +65,9 @@ public class UserDetails extends BaseEntity {
         return details;
     }
 
-    public Set<Preference> getPreferences() { return Collections.unmodifiableSet(preferences); }
+    public Set<Preference> getPreferences() {
+        return Collections.unmodifiableSet(preferences);
+    }
 
     public void replacePreferences(Set<Preference> values) {
         preferences.clear();
@@ -63,5 +83,7 @@ public class UserDetails extends BaseEntity {
         this.longitude = longitude;
     }
 
-    public void changeProfileImage(Long fileSrl) { this.profileFileSrl = fileSrl; }
+    public void changeProfileImage(Long fileSrl) {
+        this.profileFileSrl = fileSrl;
+    }
 }

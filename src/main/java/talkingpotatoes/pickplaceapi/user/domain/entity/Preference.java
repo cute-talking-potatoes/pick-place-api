@@ -1,6 +1,9 @@
 package talkingpotatoes.pickplaceapi.user.domain.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -30,5 +33,7 @@ public class Preference {
     }
 
     @Override
-    public int hashCode() { return java.util.Objects.hash(category, value); }
+    public int hashCode() {
+        return java.util.Objects.hash(category, value);
+    }
 }
