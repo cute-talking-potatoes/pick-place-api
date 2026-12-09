@@ -80,6 +80,20 @@ class UserInfoProviderTest {
     }
 
     @Test
+    void 세션_회원번호는_DB조회없이_꺼낸다() {
+        // Given
+        UserInfoProvider provider = new UserInfoProvider(userRepository);
+        setAuthentication(new SessionUserPrincipal(42L, "tester", UserRole.USER));
+
+        // When
+        Long userSrl = provider.getUserSrl();
+
+        // Then
+        assertEquals(42L, userSrl);
+        then(userRepository).shouldHaveNoInteractions();
+    }
+
+    @Test
     void 인증된_사용자가_DB에_없으면_사용자없음_예외가_발생한다() {
         // Given
         UserInfoProvider provider = new UserInfoProvider(userRepository);

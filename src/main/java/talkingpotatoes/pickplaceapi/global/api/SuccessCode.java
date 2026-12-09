@@ -10,6 +10,12 @@ import lombok.Getter;
  */
 @Getter
 public enum SuccessCode {
+    SUC_USER_PROFILE_FOUND("프로필 조회 성공"),
+    SUC_USER_PROFILE_UPDATED("프로필 수정 성공"),
+    SUC_USER_ONBOARDING_FOUND("온보딩 조회 성공"),
+    SUC_USER_ONBOARDING_COMPLETED("온보딩 저장 완료"),
+    SUC_USER_IMAGES_FOUND("프로필 이미지 목록 조회 성공"),
+    SUC_USER_IMAGE_UPDATED("프로필 이미지 변경 성공"),
     SUC_AUTH_CSRF_TOKEN_ISSUED("CSRF 토큰을 발급했습니다."),
     SUC_AUTH_LOGIN("로그인 성공"),
     SUC_AUTH_SIGNUP("회원가입이 완료되었습니다."),

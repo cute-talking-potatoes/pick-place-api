@@ -3,6 +3,8 @@ package talkingpotatoes.pickplaceapi.user.domain.entity;
 import java.time.LocalDateTime;
 import java.util.regex.Pattern;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -25,6 +27,7 @@ import talkingpotatoes.pickplaceapi.user.domain.UserRole;
 @Table(name = "tb_user")
 @Entity
 @Getter
+@DynamicUpdate
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User extends BaseEntity {
 
@@ -55,6 +58,18 @@ public class User extends BaseEntity {
 
     @Column(name = "last_login_at", columnDefinition = "DATETIME")
     private LocalDateTime lastLoginAt; // 최종 로그인 일시
+
+    @Column(name = "onboarding_completed", nullable = false)
+    private boolean onboardingCompleted;
+
+    public void completeOnboarding() {
+        this.onboardingCompleted = true;
+    }
+
+    public void changeNickname(String nickname) {
+        validateNickname(nickname);
+        this.nickname = nickname;
+    }
 
     private User(
             String userId,

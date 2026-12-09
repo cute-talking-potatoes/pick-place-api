@@ -15,6 +15,9 @@ import lombok.Getter;
  */
 @Getter
 public enum ExceptionCode {
+    ERR_USER_INVALID_PREFERENCE(HttpStatus.BAD_REQUEST, "취향은 중복 없이 입력하고 온보딩 완료 시 배경·시간대·스타일을 각각 선택해 주세요."),
+    ERR_USER_IMAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "본인이 업로드한 프로필 이미지를 찾을 수 없습니다."),
+    ERR_USER_INVALID_IMAGE(HttpStatus.BAD_REQUEST, "프로필에 사용할 수 없는 이미지 형식입니다."),
     ERR_FILE_CREATE_DIRECTORY("파일 폴더 생성에 실패했습니다."),
     ERR_FILE_SAVE("파일 저장에 실패했습니다."),
     ERR_FILE_UPDATE("파일 수정에 실패했습니다."),

@@ -18,6 +18,10 @@ import talkingpotatoes.pickplaceapi.file.domain.entity.UserFile;
  */
 public interface UserFileRepository extends JpaRepository<UserFile, Long> {
 
+    java.util.Optional<UserFile> findByFile_FileSrlAndUser_UserSrl(Long fileSrl, Long userSrl);
+
+    java.util.List<UserFile> findByUser_UserSrlOrderByUserFileSrlDesc(Long userSrl);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Transactional
     @Query("DELETE FROM UserFile f WHERE f.file.fileSrl = :fileSrl")
