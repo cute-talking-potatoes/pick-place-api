@@ -1,0 +1,184 @@
+package talkingpotatoes.pickplaceapi.place.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import talkingpotatoes.pickplaceapi.file.domain.entity.File;
+import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
+import talkingpotatoes.pickplaceapi.file.repository.FileRepository;
+import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
+import talkingpotatoes.pickplaceapi.file.service.FileDownloadService;
+import talkingpotatoes.pickplaceapi.file.service.FileService;
+import talkingpotatoes.pickplaceapi.global.security.SessionUserPrincipal;
+import talkingpotatoes.pickplaceapi.global.security.SpringSecurityAuditorAware;
+import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
+import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceListResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
+import talkingpotatoes.pickplaceapi.user.domain.UserRole;
+import talkingpotatoes.pickplaceapi.user.domain.entity.User;
+import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
+
+/** 실제 JPA 검색과 사진 대표 이미지 선정을 함께 검증한다. */
+@DisplayName("장소 목록 통합 테스트")
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@TestPropertySource(
+        locations = "classpath:place-delete-h2.properties",
+        properties = "spring.datasource.url=jdbc:h2:mem:place-list-it;MODE=MySQL;DB_CLOSE_DELAY=-1"
+)
+@Import({PlaceService.class, PlaceListIntegrationTest.AuditingConfig.class})
+class PlaceListIntegrationTest {
+
+    @Autowired
+    private PlaceService placeService;
+    @Autowired
+    private PlaceRepository placeRepository;
+    @Autowired
+    private FileRepository fileRepository;
+    @Autowired
+    private PhotoFileRepository photoFileRepository;
+    @Autowired
+    private UserRepository userRepository;
+
+    @MockitoBean
+    private UserInfoProvider userInfoProvider;
+    @MockitoBean
+    private FileService fileService;
+    @MockitoBean
+    private FileDownloadService fileDownloadService;
+
+    @BeforeEach
+    void login() {
+        SessionUserPrincipal principal = new SessionUserPrincipal(1L, "writer", UserRole.USER);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                principal, null, List.of(new SimpleGrantedAuthority("ROLE_USER"))
+        ));
+    }
+
+    @AfterEach
+    void clearLogin() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void 이름_설명_주소를_대소문자구분없이_검색하고_지역으로_좁힌다() {
+        savePlace("Blue Cafe", "야경 명소", "서울 종로구");
+        savePlace("한강 공원", "BLUE hour", "서울 영등포구");
+        savePlace("Blue Beach", "바다", "부산 해운대구");
+
+        PlaceListResponse byName = placeService.findPlaceList("blue", null, "NEWEST", 0, 20);
+        PlaceListResponse byDescription = placeService.findPlaceList("야경", null, "NEWEST", 0, 20);
+        PlaceListResponse byRegion = placeService.findPlaceList("blue", "서울", "NEWEST", 0, 20);
+
+        assertEquals(3, byName.totalElements());
+        assertEquals(1, byDescription.totalElements());
+        assertEquals("Blue Cafe", byDescription.items().get(0).plNm());
+        assertEquals(2, byRegion.totalElements());
+        assertTrue(byRegion.items().stream().allMatch(item -> item.plAddr1().startsWith("서울")));
+    }
+
+    @Test
+    void 검색어의_와일드카드는_문자그대로_취급한다() {
+        savePlace("100% view", "설명", "서울");
+        savePlace("100 steps", "설명", "서울");
+
+        PlaceListResponse result = placeService.findPlaceList("%", null, "NEWEST", 0, 20);
+
+        assertEquals(1, result.totalElements());
+        assertEquals("100% view", result.items().get(0).plNm());
+    }
+
+    @Test
+    void 정렬과_페이지_메타데이터를_반환하고_첫사진만_표지로_선정한다() {
+        Place first = savePlace("가 장소", "설명", "서울");
+        savePlace("다 장소", "설명", "부산");
+        Place last = savePlace("나 장소", "설명", "대전");
+        savePhoto(last, "first.jpg");
+        savePhoto(last, "second.jpg");
+
+        PlaceListResponse newest = placeService.findPlaceList(null, null, "NEWEST", 0, 1);
+        PlaceListResponse oldest = placeService.findPlaceList(null, null, "OLDEST", 0, 1);
+        PlaceListResponse namePage = placeService.findPlaceList(null, null, "NAME", 1, 1);
+
+        assertAll(
+                () -> assertEquals(3, newest.totalElements()),
+                () -> assertEquals(3, newest.totalPages()),
+                () -> assertTrue(newest.hasNext()),
+                () -> assertEquals(last.getPlSrl(), newest.items().get(0).plSrl()),
+                () -> assertEquals(first.getPlSrl(), oldest.items().get(0).plSrl()),
+                () -> assertNull(oldest.items().get(0).coverImageUrl()),
+                () -> assertEquals("나 장소", namePage.items().get(0).plNm()),
+                () -> assertEquals("/api/place/photos/" + firstPhotoId(last), newest.items().get(0).coverImageUrl())
+        );
+    }
+
+    @Test
+    void 범위밖_페이지와_지원하지않는_정렬은_거부한다() {
+        assertThrows(IllegalArgumentException.class,
+                () -> placeService.findPlaceList(null, null, "NEWEST", -1, 20));
+        assertThrows(IllegalArgumentException.class,
+                () -> placeService.findPlaceList(null, null, "NEWEST", 0, 51));
+        assertThrows(IllegalArgumentException.class,
+                () -> placeService.findPlaceList(null, null, "POPULAR", 0, 20));
+    }
+
+    private Place savePlace(String name, String description, String address) {
+        return placeRepository.saveAndFlush(new Place(new PlaceRequest(
+                name, description, address, null, null, 37.5, 127.0
+        )));
+    }
+
+    private void savePhoto(Place place, String name) {
+        User user = userRepository.findByUserId("writer").orElseGet(() -> userRepository.save(
+                User.createLocalUser("writer", "writer@example.com", "hash", "작성자", LocalDateTime.now())
+        ));
+        File file = fileRepository.save(File.builder()
+                .user(user)
+                .fileNm(name)
+                .fileSrc("/not-used/" + name)
+                .fileExtension(".jpg")
+                .uploadedAt(LocalDateTime.now())
+                .fileManageSrl(UUID.randomUUID().toString())
+                .fileSeq(1L)
+                .build());
+        photoFileRepository.saveAndFlush(PhotoFile.builder()
+                .file(file)
+                .user(user)
+                .place(place)
+                .build());
+    }
+
+    private Long firstPhotoId(Place place) {
+        return photoFileRepository.findByPlaceWithFile(place).get(0).getPhotoFileSrl();
+    }
+
+    /** 테스트에서 JPA 감사 필드 작성자를 제공한다. */
+    @TestConfiguration
+    static class AuditingConfig {
+        @Bean(name = "springSecurityAuditorAware")
+        SpringSecurityAuditorAware springSecurityAuditorAware() {
+            return new SpringSecurityAuditorAware();
+        }
+    }
+}
