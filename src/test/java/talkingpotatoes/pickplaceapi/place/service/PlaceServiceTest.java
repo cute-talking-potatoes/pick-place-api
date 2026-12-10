@@ -3,6 +3,8 @@ package talkingpotatoes.pickplaceapi.place.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_AUTH_ACCESS_DENIED;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_FILE_FAIL_DOWNLOAD;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_FILE_NOT_EXIST;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_HAS_REFERENCES;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_NOT_FOUND;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_PHOTO_NOT_FOUND;
@@ -22,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,7 @@ import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
 import talkingpotatoes.pickplaceapi.file.service.FileDownloadService;
 import talkingpotatoes.pickplaceapi.file.service.FileService;
 import talkingpotatoes.pickplaceapi.global.exception.AuthException;
+import talkingpotatoes.pickplaceapi.global.exception.FileException;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
@@ -270,7 +274,6 @@ class PlaceServiceTest {
         inOrder.verify(photoFileRepository).findByPhotoFileSrlAndPlaceWithFile(11L, place);
         inOrder.verify(fileService).deletePlacePhoto(photoFile);
         then(placeRepository).should(never()).findById(any()); // 락 없는 조회를 쓰지 않는다
-        then(photoFileRepository).should(never()).findByPhotoFileSrlWithFile(any()); // 장소 범위 밖 조회를 쓰지 않는다
         then(fileService).should(never()).deletePlacePhotos(any());
         then(placeRepository).should(never()).delete(any(Place.class));
     }
@@ -321,14 +324,10 @@ class PlaceServiceTest {
 
     @Test
     void 다른장소의_사진번호로_삭제하면_예외가발생하고_삭제하지않는다() {
-        // Given - 21번 사진은 실제로 존재하지만 2번 장소의 사진이다
+        // Given - 21번 사진은 실제로 존재하지만 2번 장소의 사진이라 1번 장소 범위 조회에서는 찾을 수 없다
         Place place = createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
-        Place otherPlace = createPlace(2L, WRITER_ID, createRequest("창덕궁", 37.5794444444, 126.9911111111));
-        PhotoFile otherPlacePhoto = createPhotoFile(21L, createFileEntity(201L, "changdeokgung.jpg", ".jpg"),
-                otherPlace);
         given(placeRepository.findByIdForUpdate(1L)).willReturn(Optional.of(place));
         given(photoFileRepository.findByPhotoFileSrlAndPlaceWithFile(21L, place)).willReturn(Optional.empty());
-        lenient().when(photoFileRepository.findByPhotoFileSrlWithFile(21L)).thenReturn(Optional.of(otherPlacePhoto));
 
         // When & Then
         PlaceException exception = assertThrows(PlaceException.class,
@@ -362,7 +361,7 @@ class PlaceServiceTest {
                 () -> assertEquals(11L, result.get(0).photos().get(0).photoFileSrl()),
                 () -> assertEquals(101L, result.get(0).photos().get(0).fileSrl()),
                 () -> assertEquals("gyeongbokgung-1.jpg", result.get(0).photos().get(0).fileName()),
-                () -> assertEquals("/api/place/photos/11", result.get(0).photos().get(0).imageUrl()),
+                () -> assertEquals("/api/places/2/photos/11", result.get(0).photos().get(0).imageUrl()),
                 () -> assertEquals(1L, result.get(1).plSrl()),
                 () -> assertEquals("창덕궁", result.get(1).plNm()),
                 () -> assertTrue(result.get(1).photos().isEmpty())
@@ -370,31 +369,87 @@ class PlaceServiceTest {
     }
 
     @Test
-    void 장소사진을_화면표시용_리소스로_조회한다() {
+    void 장소사진을_장소범위_안에서_화면표시용_리소스로_조회한다() {
         // Given
         HttpHeaders headers = new HttpHeaders();
+        Place place = createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
         File file = createFileEntity(101L, "gyeongbokgung.jpg", ".jpg");
-        PhotoFile photoFile = createPhotoFile(11L, file,
-            createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222)));
+        PhotoFile photoFile = createPhotoFile(11L, file, place);
         Resource resource = mock(Resource.class);
-        given(photoFileRepository.findByPhotoFileSrlWithFile(11L)).willReturn(Optional.of(photoFile));
+        given(placeRepository.findById(1L)).willReturn(Optional.of(place));
+        given(photoFileRepository.findByPhotoFileSrlAndPlaceWithFile(11L, place)).willReturn(Optional.of(photoFile));
         given(fileDownloadService.displayImage(file, headers)).willReturn(resource);
 
         // When
-        Resource result = placeService.displayPhoto(11L, headers);
+        Resource result = placeService.displayPhoto(1L, 11L, headers);
 
         // Then
         assertSame(resource, result);
         then(fileDownloadService).should().displayImage(file, headers);
+        then(placeRepository).should(never()).findByIdForUpdate(any()); // 조회는 락을 쓰지 않는다
     }
 
     @Test
-    void 존재하지않는_장소사진을_조회하면_예외가발생한다() {
-        // Given
-        given(photoFileRepository.findByPhotoFileSrlWithFile(11L)).willReturn(Optional.empty());
+    void 다른장소의_사진번호로_사진을_조회하면_ERR_PLACE_PHOTO_NOT_FOUND가_발생한다() {
+        // Given - 21번 사진은 2번 장소의 사진이라 1번 장소 범위 조회에서는 찾을 수 없다
+        Place place = createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
+        given(placeRepository.findById(1L)).willReturn(Optional.of(place));
+        given(photoFileRepository.findByPhotoFileSrlAndPlaceWithFile(21L, place)).willReturn(Optional.empty());
 
         // When & Then
-        assertThrows(PlaceException.class, () -> placeService.displayPhoto(11L, new HttpHeaders()));
+        PlaceException exception = assertThrows(PlaceException.class,
+                () -> placeService.displayPhoto(1L, 21L, new HttpHeaders()));
+        assertEquals(ERR_PLACE_PHOTO_NOT_FOUND.name(), exception.getCode());
+        then(fileDownloadService).should(never()).displayImage(any(), any());
+    }
+
+    @Test
+    void 사진행은_있으나_디스크원본이_없으면_ERR_PLACE_PHOTO_NOT_FOUND로_변환한다() {
+        // Given - 공통 파일 서비스는 원본 부재 시 ERR_FILE_NOT_EXIST(400)를 던진다
+        HttpHeaders headers = new HttpHeaders();
+        Place place = createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
+        File file = createFileEntity(101L, "gyeongbokgung.jpg", ".jpg");
+        PhotoFile photoFile = createPhotoFile(11L, file, place);
+        given(placeRepository.findById(1L)).willReturn(Optional.of(place));
+        given(photoFileRepository.findByPhotoFileSrlAndPlaceWithFile(11L, place)).willReturn(Optional.of(photoFile));
+        given(fileDownloadService.displayImage(file, headers)).willThrow(new FileException(ERR_FILE_NOT_EXIST));
+
+        // When & Then
+        PlaceException exception = assertThrows(PlaceException.class,
+                () -> placeService.displayPhoto(1L, 11L, headers));
+        assertEquals(ERR_PLACE_PHOTO_NOT_FOUND.name(), exception.getCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+    }
+
+    @Test
+    void 사진조회중_원본부재가_아닌_파일예외는_그대로_전파한다() {
+        // Given
+        HttpHeaders headers = new HttpHeaders();
+        Place place = createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
+        File file = createFileEntity(101L, "gyeongbokgung.jpg", ".jpg");
+        PhotoFile photoFile = createPhotoFile(11L, file, place);
+        FileException original = new FileException(ERR_FILE_FAIL_DOWNLOAD);
+        given(placeRepository.findById(1L)).willReturn(Optional.of(place));
+        given(photoFileRepository.findByPhotoFileSrlAndPlaceWithFile(11L, place)).willReturn(Optional.of(photoFile));
+        given(fileDownloadService.displayImage(file, headers)).willThrow(original);
+
+        // When & Then
+        FileException exception = assertThrows(FileException.class,
+                () -> placeService.displayPhoto(1L, 11L, headers));
+        assertSame(original, exception);
+        assertEquals(ERR_FILE_FAIL_DOWNLOAD.name(), exception.getCode());
+    }
+
+    @Test
+    void 존재하지않는_장소의_사진을_조회하면_ERR_PLACE_NOT_FOUND가_발생한다() {
+        // Given
+        given(placeRepository.findById(1L)).willReturn(Optional.empty());
+
+        // When & Then
+        PlaceException exception = assertThrows(PlaceException.class,
+                () -> placeService.displayPhoto(1L, 11L, new HttpHeaders()));
+        assertEquals(ERR_PLACE_NOT_FOUND.name(), exception.getCode());
+        then(photoFileRepository).should(never()).findByPhotoFileSrlAndPlaceWithFile(any(), any());
         then(fileDownloadService).should(never()).displayImage(any(), any());
     }
 
@@ -435,9 +490,9 @@ class PlaceServiceTest {
                 () -> assertEquals(101L, result.photos().get(0).fileSrl()),
                 () -> assertEquals("gyeongbokgung-1.jpg", result.photos().get(0).fileName()),
                 () -> assertEquals(".jpg", result.photos().get(0).fileExtension()),
-                () -> assertEquals("/api/place/photos/11", result.photos().get(0).imageUrl()),
+                () -> assertEquals("/api/places/1/photos/11", result.photos().get(0).imageUrl()),
                 () -> assertEquals(12L, result.photos().get(1).photoFileSrl()),
-                () -> assertEquals("/api/place/photos/12", result.photos().get(1).imageUrl())
+                () -> assertEquals("/api/places/1/photos/12", result.photos().get(1).imageUrl())
         );
         then(placeRepository).should(never()).findByIdForUpdate(any()); // 조회는 락을 쓰지 않는다
         then(photoFileRepository).should(never()).findByPlaceInWithFile(any());
