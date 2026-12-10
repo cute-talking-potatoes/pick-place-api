@@ -1,7 +1,5 @@
 package talkingpotatoes.pickplaceapi.user.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -16,7 +14,6 @@ import lombok.Getter;
 @Getter
 public class SignUpRequest {
 
-    @JsonProperty("user_id")
     @NotBlank(message = "사용할 아이디를 입력해 주세요.")
     @Size(max = 50, message = "아이디는 50자 이하로 입력해 주세요.")
     @Pattern(regexp = "^[a-z0-9]+$", message = "아이디는 영문 소문자와 숫자만 사용할 수 있습니다.")
@@ -38,7 +35,6 @@ public class SignUpRequest {
     )
     private String password;
 
-    @JsonProperty("password_confirm")
     @NotBlank(message = "비밀번호 확인을 입력해 주세요.")
     private String passwordConfirm;
 }
