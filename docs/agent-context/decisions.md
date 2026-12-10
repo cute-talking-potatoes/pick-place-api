@@ -2,6 +2,22 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-10 — 이슈 #14 1단계: 장소 태그 저장과 지도 검색어·태그 필터 (issue14-tags-search)
+
+- 배경: 이슈 #14의 "장소 등록 시 태그 저장", "검색어 또는 태그로 필터링" 항목. 사용자가 #14 전 범위를 단계별 커밋으로 진행하기로 했다(태그·검색 → 좋아요·북마크·신고 → 추천 → 관리자).
+- 결정:
+  - 태그는 자유 태그 조인 테이블 tb_place_tag(@ElementCollection)로 저장(사용자 선택: "자유 태그 조인 테이블"). Prefer 참조는 그대로 둔다.
+  - 규칙: strip, 영문 A~Z만 소문자, 빈 값·중복 제거, 각 1~20자, 최대 10개, 쉼표 금지(400 ERR_PLACE_INVALID_TAG). PATCH는 null=유지, []=삭제, 값=교체.
+  - 지도 조회 keyword(plNm·plDesc LIKE, '!' 이스케이프, 1~50자, 공백만이면 무시)와 tags(OR, 반복 또는 쉼표 구분). 마커·상세 응답에 정렬된 tags.
+  - 운영 스키마는 docs/database/issue-14.sql을 사람이 먼저 적용한다.
+- 고려한 대안: Prefer를 태그 마스터로 쓰는 다대다(정해진 태그만 가능해 기각), 쉼표 태그를 MultiValueMap으로 보존(쉼표 금지가 더 단순해 기각), 공백 keyword 400(Codex 지적, 확인자 2명이 의도된 동작으로 기각).
+- 영향과 후속 작업:
+  - 배포 전 issue-14.sql 적용 필요(운영 `sql_require_primary_key` 확인).
+  - minor F1: 앞 와일드카드 LIKE는 인덱스를 못 쓴다. 실DB `SHOW INDEX FROM tb_place`·`EXPLAIN` 확인 후 (pl_lat, pl_lng) 인덱스 검토.
+  - 위험 경로의 `**/domain/**`이 설명 문장 안에 있어 glob으로 읽히지 않는다(바닥 LOW로 판정됨). project-context.md 위험 경로 정리 제안.
+- waive(사용자 승인, #14 남은 단계까지 같은 원인이면 적용): dependency-scan(#24 기존 취약점), secrets-scan(커밋 안 된 docs/project/·evidence 오탐).
+- 관련 task_id와 증거 경로: `issue14-tags-search` — `docs/agent-context/evidence/issue14-tags-search/` (HIGH, 재시도 1회, Codex cross-review, db-review passed, user-approval approved, GATE: PASSED)
+
 ## 2026-12-10 — 이슈 #18: RESTful 경로·JSON camelCase 통일 (issue18-rest-api-v2)
 
 - 배경: 웹 연동 전에 API 형식을 한 규칙으로 정리(이슈 #18). 단수형 경로, 조회용 POST, 인증 DTO만 snake_case, 리소스 없음이 400인 상태였다.
