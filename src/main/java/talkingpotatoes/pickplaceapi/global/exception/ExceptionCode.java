@@ -30,6 +30,10 @@ public enum ExceptionCode {
     ERR_FILE_DELETE_INCORRECT_TRANSACTION("파일 삭제는 트랜잭션 안에서만 수행되어야 합니다."),
     ERR_FILE_INVALID_IMAGE("올바른 이미지 파일이 아닙니다. JPEG, PNG, GIF, WEBP 이미지만 업로드할 수 있습니다."),
 
+    // 요청 형식 오류 (경로 변수·쿼리 파라미터 바인딩 실패). 입력값을 응답에 되돌려 주지 않도록 고정 메시지만 쓴다.
+    ERR_REQUEST_MISSING_PARAMETER(HttpStatus.BAD_REQUEST, "필수 요청 값이 누락되었습니다."),
+    ERR_REQUEST_TYPE_MISMATCH(HttpStatus.BAD_REQUEST, "요청 값의 형식이 올바르지 않습니다."),
+
     ERR_AUTH_REQUIRED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
     ERR_AUTH_INVALID_SESSION(HttpStatus.UNAUTHORIZED, "인증 정보가 올바르지 않습니다."),
     ERR_AUTH_USER_NOT_FOUND(HttpStatus.UNAUTHORIZED, "현재 사용자 정보를 찾을 수 없습니다."),
@@ -48,8 +52,8 @@ public enum ExceptionCode {
     ERR_PLACE_INVALID_MAP(HttpStatus.BAD_REQUEST, "장소의 좌표가 유효하지 않습니다."),
     ERR_PLACE_INVALID_LATITUDE(HttpStatus.BAD_REQUEST, "위도가 유효한 범위가 아닙니다."),
     ERR_PLACE_INVALID_LONGITUDE(HttpStatus.BAD_REQUEST, "경도가 유효한 범위가 아닙니다."),
-    ERR_PLACE_NOT_FOUND(HttpStatus.BAD_REQUEST, "요청한 장소를 찾을 수 없습니다."),
-    ERR_PLACE_PHOTO_NOT_FOUND(HttpStatus.BAD_REQUEST, "요청한 장소 사진을 찾을 수 없습니다."),
+    ERR_PLACE_NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 장소를 찾을 수 없습니다."),
+    ERR_PLACE_PHOTO_NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 장소 사진을 찾을 수 없습니다."),
     ERR_PLACE_HAS_REFERENCES(HttpStatus.CONFLICT, "북마크·후기·사진이 등록된 장소는 삭제할 수 없습니다."),
     ;
     private final HttpStatus status;
