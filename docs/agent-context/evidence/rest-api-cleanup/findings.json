@@ -1,0 +1,63 @@
+{
+  "findings": [
+    {
+      "bug_class": "vulnerable-dependency",
+      "by": "security-verification-2",
+      "claim": "Spring Boot 4.0.3 BOM이 고정한 런타임 의존성(tomcat-embed-core 11.0.18, spring-security 7.0.3, spring-webmvc 7.0.5, jackson 3.0.4 등)에 알려진 HIGH 26, CRITICAL 11건 취약점이 있다",
+      "events": [],
+      "evidence": "dependency-scan.20261201T130738Z-6caf04.log trivy rootfs(boot jar) 결과. git diff 3a9ba24 -- build.gradle 0줄",
+      "fix_hint": "별도 작업으로 Spring Boot를 수정 버전 포함 최신 4.0.x(최소 4.0.6)로 올린다",
+      "id": "F1",
+      "locations": [
+        "build.gradle:4"
+      ],
+      "origin": "pre-existing",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-01T13:10:10+00:00",
+          "by": "finding-verifier-1",
+          "reason": "build.gradle:4 Spring Boot 4.0.3, runtimeClasspath 해석 버전과 trivy jar 스캔 37건(HIGH 26, CRITICAL 11) 일치, git blame fe78acc로 pre-existing",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-01T13:10:10+00:00",
+          "by": "finding-verifier-2",
+          "reason": "boot jar BOOT-INF/lib 버전 직접 확인, 로그 Total 37 일치, build.gradle round0 이후 변경 0줄로 pre-existing",
+          "vote": "confirm"
+        }
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-01T12:50:37+00:00",
+      "by": "backend-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-01T12:50:37+00:00",
+      "by": "security-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-01T12:51:21+00:00",
+      "by": "cross-review-codex",
+      "model": "codex",
+      "output_sha256": "40c9d8b080d87f6af3f37bfe59f688ad34630e5f1ba36f95a73905afa85078b8",
+      "round": 1,
+      "runtime": "claude"
+    },
+    {
+      "at": "2026-12-01T13:08:41+00:00",
+      "by": "security-verification-2",
+      "round": 1
+    }
+  ],
+  "rounds": [
+    1
+  ],
+  "task_id": "rest-api-cleanup",
+  "tier": "HIGH"
+}

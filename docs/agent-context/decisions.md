@@ -2,6 +2,23 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-10 — 이슈 #18: RESTful 경로·JSON camelCase 통일 (issue18-rest-api-v2)
+
+- 배경: 웹 연동 전에 API 형식을 한 규칙으로 정리(이슈 #18). 단수형 경로, 조회용 POST, 인증 DTO만 snake_case, 리소스 없음이 400인 상태였다.
+- 결정:
+  - 장소 API `/api/places`(생성 201 + Location), 지도 조회 `GET /api/places?swLat=&swLng=&neLat=&neLng=`, 사진 표시 `GET /api/places/{plSrl}/photos/{photoFileSrl}`(장소 범위 조회), 회원가입 `/api/auth/sign-up`.
+  - JSON은 camelCase 유지(사용자 결정: snake_case 전환 검토 후 "camelCase 유지" 선택 — main의 장소·프로필 API와 웹 내부 코드가 이미 camelCase).
+  - 장소·사진 없음 404, 경로 변수 타입 오류·필수 쿼리 파라미터·multipart `request` 파트 누락은 공통 형식 400(고정 메시지).
+  - Codex 교차 리뷰 지적(pre-existing) F1·F2도 함께 수정: 디스크 원본 부재 사진은 404, multipart 파트 누락도 공통 400.
+- 고려한 대안: JSON 전체 snake_case(프로필 API 계약까지 바뀌어 기각), 인증만 snake 유지(스타일 혼재로 기각).
+- 영향과 후속 작업:
+  - pick-place-web은 머지 후 `VITE_AUTH_CONTRACT=camelCase`로 전환해야 한다.
+  - Spring Boot 4.0.3 의존성 취약점(F3) → 이슈 #24.
+  - minor: 검증 실패·본문 파싱·IllegalArgument 400 응답에는 code 필드가 없다.
+  - `PickPlaceApiApplicationTests`는 localhost MySQL을 써서 에이전트가 실행하지 않는다(H2 전환은 후속).
+- waive(사용자 승인): dependency-scan(기존 의존성 취약점, #24), secrets-scan(테스트 fixture·커밋 안 된 docs/evidence 오탐).
+- 관련 task_id와 증거 경로: `issue18-rest-api-v2` — `docs/agent-context/evidence/issue18-rest-api-v2/` (HIGH, 재시도 1회, Codex cross-review, user-approval approved, GATE: PASSED). 앞선 `rest-api-cleanup`(옛 브랜치 기준)·`issue18-rest-api`(구현 후 round 0이라 cross-review blocked)는 사용자 승인으로 abandon.
+
 ## 2026-12-02 — PR #17 리뷰 대응: 참조 있는 장소 삭제 거부, PATCH 빈 문자열 삭제 (pr17-review-fixes)
 
 - 배경: PR #17 리뷰(naayoung) P2 두 건. 북마크가 연결된 장소 삭제가 FK 위반으로 롤백되고, 장소 수정에서 선택 항목을 빈 문자열로 보내도 기존 값이 남았다.

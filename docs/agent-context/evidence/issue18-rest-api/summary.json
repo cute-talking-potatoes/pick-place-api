@@ -1,0 +1,64 @@
+{
+  "checks": {
+    "api-contract-tests": {
+      "command": "./gradlew --no-daemon test --rerun --tests *.PlaceControllerTest --tests *.AuthControllerApiTest --tests *.AuthControllerTest --tests *.GlobalExceptionHandlerTest --tests *.MapBoundTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "api-contract-tests.20261210T122552Z-e8694a.log",
+      "log_sha256": "ba7a9c486cb322f25189430ad4c5b74e07f087b25acb5512532ced7da6c44b16",
+      "recorded_at": "2026-12-10T12:25:52+00:00",
+      "status": "passed",
+      "worktree": "d25c736854cd8fbe80423276e9db5fc161b9a9e862a8333882634734613854b8"
+    },
+    "build": {
+      "command": "./gradlew --no-daemon clean build -x test",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "build.20261210T122529Z-f39dfa.log",
+      "log_sha256": "3d5330cd86d9832b20cad861b7c32a5a2ae1137e0fc94ee583f5ca2ddd960ec7",
+      "recorded_at": "2026-12-10T12:25:29+00:00",
+      "status": "passed",
+      "worktree": "d25c736854cd8fbe80423276e9db5fc161b9a9e862a8333882634734613854b8"
+    },
+    "concurrency-review": {
+      "exit_code": 0,
+      "kind": "manual",
+      "log": "concurrency-review.20261210T122634Z-8f78d3.log",
+      "log_sha256": "e2727ed640f8b46d573f4fcc027a4921c7992f7fd82bb09f6e3bcdb3848cb583",
+      "recorded_at": "2026-12-10T12:26:34+00:00",
+      "status": "passed",
+      "worktree": "d25c736854cd8fbe80423276e9db5fc161b9a9e862a8333882634734613854b8"
+    },
+    "integration-tests": {
+      "command": "./gradlew --no-daemon test --rerun --tests *IntegrationTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "integration-tests.20261210T122546Z-aa7761.log",
+      "log_sha256": "c9634f40a569baa1d2cbfb7e7d3b8d39e26598b893ecd627ac6ede6514a9b94f",
+      "recorded_at": "2026-12-10T12:25:46+00:00",
+      "status": "passed",
+      "worktree": "d25c736854cd8fbe80423276e9db5fc161b9a9e862a8333882634734613854b8"
+    },
+    "lint": {
+      "command": "./gradlew --no-daemon checkstyleMain checkstyleTest --rerun-tasks",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "lint.20261210T122522Z-d5cd03.log",
+      "log_sha256": "7494b954a835322df6287b15a87313a8036770b2419dcdf1d61ff8e00f83a8dd",
+      "recorded_at": "2026-12-10T12:25:22+00:00",
+      "status": "passed",
+      "worktree": "d25c736854cd8fbe80423276e9db5fc161b9a9e862a8333882634734613854b8"
+    },
+    "unit-tests": {
+      "command": "./gradlew --no-daemon test --rerun --tests *.ApiResponseTest --tests *.AuthControllerApiTest --tests *.AuthControllerTest --tests *.AuthServiceTest --tests *.FileServiceTest --tests *.GlobalExceptionHandlerTest --tests *.LocalFileStorageServiceTest --tests *.MapBoundTest --tests *.PlaceControllerTest --tests *.PlaceDeletePhotoCleanupTest --tests *.PlaceServiceTest --tests *.PlaceTest --tests *.SessionCookiePropertiesTest --tests *.UserInfoProviderTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "unit-tests.20261210T122608Z-4b99c9.log",
+      "log_sha256": "ba7a9c486cb322f25189430ad4c5b74e07f087b25acb5512532ced7da6c44b16",
+      "recorded_at": "2026-12-10T12:26:08+00:00",
+      "status": "passed",
+      "worktree": "d25c736854cd8fbe80423276e9db5fc161b9a9e862a8333882634734613854b8"
+    }
+  },
+  "task_id": "issue18-rest-api"
+}

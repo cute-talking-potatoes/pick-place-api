@@ -1,0 +1,70 @@
+{
+  "activity_key": "3689185218764059c6251dadb46bdb8605807c31be59440fcb3d3196f2faf62e",
+  "approval_ready": false,
+  "checks": {
+    "api-contract-tests": "stale",
+    "build": "stale",
+    "concurrency-review": "stale",
+    "cross-review": "passed",
+    "dependency-scan": "failed",
+    "findings": "passed",
+    "injection-review": "stale",
+    "integration-tests": "stale",
+    "lint": "stale",
+    "risk-floor": "passed",
+    "sast": "stale",
+    "secrets-scan": "failed",
+    "unit-tests": "stale",
+    "user-approval": "missing"
+  },
+  "conditional": [],
+  "evaluated_at": "2026-12-10T11:51:23+00:00",
+  "findings": [
+    {
+      "id": "F1",
+      "origin": "pre-existing",
+      "severity": "important",
+      "state": "confirmed"
+    }
+  ],
+  "logs": {
+    "api-contract-tests": "api-contract-tests.20261201T124839Z-7be35d.log",
+    "build": "build.20261201T124824Z-a18e3f.log",
+    "concurrency-review": "concurrency-review.20261201T125002Z-655e20.log",
+    "dependency-scan": "dependency-scan.20261201T130738Z-6caf04.log",
+    "injection-review": "injection-review.20261201T124902Z-c5856e.log",
+    "integration-tests": "integration-tests.20261201T124833Z-428257.log",
+    "lint": "lint.20261201T124816Z-c77741.log",
+    "sast": "sast.20261201T130356Z-2ad5bd.log",
+    "secrets-scan": "secrets-scan.20261201T124756Z-2b58fb.log",
+    "unit-tests": "unit-tests.20261201T124908Z-088352.log"
+  },
+  "not_applicable": {},
+  "risk_floor": {
+    "base": "round 0 2026-12-01T12:39:03+00:00 @ 3a9ba2402664",
+    "before_round0": 9,
+    "excluded": 0,
+    "reason": null,
+    "reasons": [
+      {
+        "before_round0": false,
+        "path": "src/main/java/talkingpotatoes/pickplaceapi/global/config/SecurityConfig.java",
+        "rule": "security-config",
+        "tier": "HIGH",
+        "why": "인증·인가 설정"
+      }
+    ],
+    "state": "judged",
+    "tier": "HIGH",
+    "warnings": [
+      "ignored in 위험 경로: \"없음\"",
+      "ignored in 위험 경로: \"없음(JPA 엔티티 변경 `**/domain/**`은 스키마에 영향)\"",
+      "ignored in 위험 경로: \"파일 업로드 `file/**\""
+    ]
+  },
+  "status": "FAILED",
+  "task_id": "rest-api-cleanup",
+  "tier": "HIGH",
+  "waive_reason": null,
+  "waived": []
+}

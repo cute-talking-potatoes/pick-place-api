@@ -1,0 +1,7 @@
+{
+  "abandoned": {
+    "at": "2026-12-10T12:28:07+00:00",
+    "reason": "사용자: 작업 다시 시작 (구현 후 round 0을 찍어 Codex 교차 리뷰가 blocked됨, 새 task issue18-rest-api-v2로 재시작)"
+  },
+  "task_id": "issue18-rest-api"
+}

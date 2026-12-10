@@ -1,0 +1,103 @@
+{
+  "checks": {
+    "api-contract-tests": {
+      "command": "./gradlew --no-daemon test --rerun --tests *PlaceControllerTest --tests *AuthControllerTest --tests *AuthControllerApiTest --tests *GlobalExceptionHandlerTest --tests *MapBoundTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "api-contract-tests.20261201T124839Z-7be35d.log",
+      "log_sha256": "ba7a9c486cb322f25189430ad4c5b74e07f087b25acb5512532ced7da6c44b16",
+      "recorded_at": "2026-12-01T12:48:39+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "build": {
+      "command": "./gradlew --no-daemon clean build -x test",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "build.20261201T124824Z-a18e3f.log",
+      "log_sha256": "3d5330cd86d9832b20cad861b7c32a5a2ae1137e0fc94ee583f5ca2ddd960ec7",
+      "recorded_at": "2026-12-01T12:48:23+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "concurrency-review": {
+      "exit_code": 0,
+      "kind": "manual",
+      "log": "concurrency-review.20261201T125002Z-655e20.log",
+      "log_sha256": "9cdcd34598ecdf5f386054d661b1f641395c5b3f4b7b3ee8361975bc69c557e9",
+      "recorded_at": "2026-12-01T12:50:02+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "dependency-scan": {
+      "command": "bash -o pipefail -c ./gradlew bootJar -q --console=plain && trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress . && trivy rootfs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress build/libs/pick-place-api-0.0.1-SNAPSHOT.jar",
+      "exit_code": 1,
+      "kind": "command",
+      "log": "dependency-scan.20261201T130738Z-6caf04.log",
+      "log_sha256": "d1006ca742e1c7c50713b206e028b97a0e9ddd539151cad2cfb72d041e2714a1",
+      "recorded_at": "2026-12-01T13:07:38+00:00",
+      "status": "failed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "injection-review": {
+      "exit_code": 0,
+      "kind": "manual",
+      "log": "injection-review.20261201T124902Z-c5856e.log",
+      "log_sha256": "93b467d2e89d82e78759a5db804d692f3005e5d605f6599bbfaa4cdec5ea04e7",
+      "recorded_at": "2026-12-01T12:49:02+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "integration-tests": {
+      "command": "./gradlew --no-daemon test --rerun --tests *IntegrationTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "integration-tests.20261201T124833Z-428257.log",
+      "log_sha256": "3b507551304fd8c396ee9926c8004bd9fd8666553b1a3cc2de161b480fcaadbf",
+      "recorded_at": "2026-12-01T12:48:33+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "lint": {
+      "command": "./gradlew --no-daemon checkstyleMain checkstyleTest --rerun-tasks",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "lint.20261201T124816Z-c77741.log",
+      "log_sha256": "0b08ab316dde756b8e98475ea0828e4bbcf822032f038b8338d3f95d7c1ca771",
+      "recorded_at": "2026-12-01T12:48:16+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "sast": {
+      "command": "bash -o pipefail -c files=$(git diff --name-only --diff-filter=ACM 3a9ba24) || exit 3; files=\"$files $(git ls-files --others --exclude-standard)\"; [ -z \"${files// }\" ] && { echo \"no changed files\"; exit 0; }; semgrep scan --config p/default --error $files",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "sast.20261201T130356Z-2ad5bd.log",
+      "log_sha256": "0af1e5ddacbbb7de0916239986c4d5e00eaed391984d396a0ef08cdca9106b24",
+      "recorded_at": "2026-12-01T13:03:56+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "secrets-scan": {
+      "command": "python3 .claude/skills/quality-gate/scripts/scrub_secrets.py --check-git 3a9ba2402664ce2ceb503eb426ee40463ac2d76a",
+      "exit_code": 1,
+      "kind": "command",
+      "log": "secrets-scan.20261201T124756Z-2b58fb.log",
+      "log_sha256": "1248cd36025630eb2ad577e7da17ad0f766a438ff457a8c7d81ac6a01f59673e",
+      "recorded_at": "2026-12-01T12:47:56+00:00",
+      "status": "failed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    },
+    "unit-tests": {
+      "command": "./gradlew --no-daemon test --rerun --tests *.ApiResponseTest --tests *.AuthControllerApiTest --tests *.AuthControllerTest --tests *.AuthServiceTest --tests *.FileServiceTest --tests *.GlobalExceptionHandlerTest --tests *.LocalFileStorageServiceTest --tests *.MapBoundTest --tests *.PlaceControllerTest --tests *.PlaceDeleteIntegrationTest --tests *.PlaceDeletePhotoCleanupTest --tests *.PlaceDetailIntegrationTest --tests *.PlacePhotoDeleteIntegrationTest --tests *.PlaceServiceTest --tests *.PlaceTest --tests *.SessionCookiePropertiesTest --tests *.UserInfoProviderTest",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "unit-tests.20261201T124908Z-088352.log",
+      "log_sha256": "ebefda383ef9fa97206c64b70b1a491859514540a960f77b80229e3bccd7b0b5",
+      "recorded_at": "2026-12-01T12:49:08+00:00",
+      "status": "passed",
+      "worktree": "f33b2464213491937214f18eff451a72b86c6ace4d80dcb4d0a56fa716b078df"
+    }
+  },
+  "task_id": "rest-api-cleanup"
+}
