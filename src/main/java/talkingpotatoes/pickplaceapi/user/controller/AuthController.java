@@ -56,8 +56,8 @@ public class AuthController {
         return ApiResponse.ok(SUC_AUTH_LOGIN, authResponse);
     }
 
-    // 회원가입
-    @PostMapping("/signup")
+    // 회원가입 (REST 경로 규칙에 맞춰 kebab-case)
+    @PostMapping("/sign-up")
     public ResponseEntity<ApiResponse<AuthResponse>> signup(
             @Valid @RequestBody SignUpRequest request,
             HttpServletRequest httpServletRequest

@@ -1,0 +1,85 @@
+{
+  "activity_key": "d7c1db08343021e2550bfa96301445abc217e98dbce1331a13fda3d99fad8df3",
+  "approval_ready": true,
+  "checks": {
+    "api-contract-tests": "passed",
+    "build": "passed",
+    "concurrency-review": "passed",
+    "cross-review": "passed",
+    "dependency-scan": "waived",
+    "findings": "passed",
+    "injection-review": "passed",
+    "integration-tests": "passed",
+    "lint": "passed",
+    "risk-floor": "passed",
+    "sast": "passed",
+    "secrets-scan": "waived",
+    "unit-tests": "passed",
+    "user-approval": "approved"
+  },
+  "conditional": [],
+  "evaluated_at": "2026-12-10T12:48:47+00:00",
+  "findings": [
+    {
+      "id": "F1",
+      "origin": "pre-existing",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F2",
+      "origin": "pre-existing",
+      "severity": "important",
+      "state": "resolved"
+    },
+    {
+      "id": "F3",
+      "origin": "pre-existing",
+      "severity": "important",
+      "state": "confirmed"
+    }
+  ],
+  "logs": {
+    "api-contract-tests": "api-contract-tests.20261210T124048Z-17eec7.log",
+    "build": "build.20261210T124014Z-7b4798.log",
+    "concurrency-review": "concurrency-review.20261210T124119Z-fc1a63.log",
+    "dependency-scan": "dependency-scan.20261210T124038Z-432803.log",
+    "injection-review": "injection-review.20261210T124055Z-33fb76.log",
+    "integration-tests": "integration-tests.20261210T124042Z-143c7b.log",
+    "lint": "lint.20261210T124010Z-e1caa2.log",
+    "sast": "sast.20261210T124001Z-715ce5.log",
+    "secrets-scan": "secrets-scan.20261210T124001Z-f657f5.log",
+    "unit-tests": "unit-tests.20261210T124032Z-96f6fd.log"
+  },
+  "not_applicable": {},
+  "risk_floor": {
+    "base": "round 0 2026-12-10T12:28:07+00:00 @ b43007318e0d",
+    "before_round0": 9,
+    "excluded": 0,
+    "reason": null,
+    "reasons": [
+      {
+        "before_round0": false,
+        "path": "src/main/java/talkingpotatoes/pickplaceapi/global/config/SecurityConfig.java",
+        "rule": "security-config",
+        "tier": "HIGH",
+        "why": "인증·인가 설정"
+      }
+    ],
+    "state": "judged",
+    "tier": "HIGH",
+    "warnings": [
+      "ignored in 위험 경로: \"없음\"",
+      "ignored in 위험 경로: \"없음(JPA 엔티티 변경 `**/domain/**`은 스키마에 영향)\"",
+      "ignored in 위험 경로: \"파일 업로드 `file/**\""
+    ]
+  },
+  "status": "PASSED",
+  "task_id": "issue18-rest-api-v2",
+  "tier": "HIGH",
+  "waive_reason": "사용자 승인(2026-12-10): dependency-scan은 기존 Spring Boot 4.0.3 의존성 취약점(F3, pre-existing)이라 waive + 별도 이슈 #24, secrets-scan은 테스트 fixture·커밋 안 된 docs/evidence 오탐이라 waive",
+  "waived": [
+    "dependency-scan",
+    "secrets-scan"
+  ]
+}

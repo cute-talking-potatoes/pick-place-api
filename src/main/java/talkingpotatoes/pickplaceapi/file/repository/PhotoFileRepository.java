@@ -48,14 +48,6 @@ public interface PhotoFileRepository extends JpaRepository<PhotoFile, Long> {
             """)
     List<PhotoFile> findByPlaceWithFile(@Param("place") Place place);
 
-    @Query("""
-                SELECT pf
-                FROM PhotoFile pf
-                JOIN FETCH pf.file
-                WHERE pf.photoFileSrl = :photoFileSrl
-            """)
-    Optional<PhotoFile> findByPhotoFileSrlWithFile(@Param("photoFileSrl") Long photoFileSrl);
-
     /**
      * 지정한 장소에 속한 사진만 파일과 함께 조회한다.
      * <pre>

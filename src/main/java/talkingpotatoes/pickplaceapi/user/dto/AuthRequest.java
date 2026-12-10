@@ -1,7 +1,5 @@
 package talkingpotatoes.pickplaceapi.user.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 
@@ -13,7 +11,6 @@ import lombok.Getter;
 @Getter
 public class AuthRequest {
 
-    @JsonProperty("user_id")
     @NotBlank(message = "아이디를 입력해 주세요.")
     private String userId;
 

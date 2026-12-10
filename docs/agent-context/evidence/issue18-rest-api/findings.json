@@ -1,0 +1,23 @@
+{
+  "findings": [],
+  "reviews": [
+    {
+      "at": "2026-12-10T12:27:00+00:00",
+      "by": "backend-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-10T12:27:10+00:00",
+      "blocked": "nothing changed since round 0 (was round 0 taken after the implementation?)",
+      "by": "cross-review-codex",
+      "model": "codex",
+      "round": 1,
+      "runtime": "claude"
+    }
+  ],
+  "rounds": [
+    1
+  ],
+  "task_id": "issue18-rest-api",
+  "tier": "HIGH"
+}
