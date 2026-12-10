@@ -27,6 +27,7 @@ public record PlaceDetailResponse(
         Double plLat, // 위도
         Double plLng, // 경도
         List<PlacePhotoResponse> photos, // 등록 사진 (photoFileSrl 오름차순)
+        List<String> tags, // 태그 (정렬)
         LocalDateTime createdAt, // 등록일시
         LocalDateTime updatedAt, // 수정일시
         boolean isOwner // 현재 로그인 사용자가 작성자인지 여부
@@ -44,6 +45,7 @@ public record PlaceDetailResponse(
                 photoFiles.stream()
                         .map(PlacePhotoResponse::new)
                         .toList(),
+                PlaceMarkerResponse.sortedTagsOf(place),
                 place.getCreatedAt(),
                 place.getUpdatedAt(),
                 isOwner

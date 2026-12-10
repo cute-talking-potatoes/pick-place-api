@@ -20,7 +20,8 @@ public record PlaceMarkerResponse(
         String plCd, // 위치 우편번호
         Double plLat, // 위도
         Double plLng, // 경도
-        List<PlacePhotoResponse> photos // 등록 사진
+        List<PlacePhotoResponse> photos, // 등록 사진
+        List<String> tags // 태그 (정렬)
         // TODO: 2026/07/2 좋아요 개수, 취향 추가 필요
 ) {
     public PlaceMarkerResponse(Place place) {
@@ -39,8 +40,16 @@ public record PlaceMarkerResponse(
                 place.getPlLng(),
                 photoFiles.stream()
                         .map(PlacePhotoResponse::new)
-                        .toList()
+                        .toList(),
+                sortedTagsOf(place)
         );
+    }
+
+    /** 응답 순서가 매번 같도록 장소 태그를 정렬된 목록으로 만든다. (상세 응답도 사용) */
+    static List<String> sortedTagsOf(Place place) {
+        return place.getTags().stream()
+                .sorted()
+                .toList();
     }
 
     public record PlacePhotoResponse(

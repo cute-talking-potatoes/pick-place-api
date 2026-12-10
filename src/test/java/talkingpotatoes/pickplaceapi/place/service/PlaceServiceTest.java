@@ -45,6 +45,7 @@ import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceSearchCondition;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
 
 @DisplayName("장소 서비스 테스트")
@@ -341,16 +342,19 @@ class PlaceServiceTest {
     void 지도영역안의_장소를_조회한다() {
         // Given
         MapBound bound = new MapBound(37.0, 126.0, 38.0, 127.0);
-        Place place1 = createPlace(2L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
+        PlaceSearchCondition condition = new PlaceSearchCondition("궁", List.of("night"));
+        Place place1 = createPlace(2L, WRITER_ID, new PlaceRequest(
+                "경복궁", "설명", null, null, null, 37.5786111111, 126.9772222222, List.of("야경", "night")
+        ));
         Place place2 = createPlace(1L, WRITER_ID, createRequest("창덕궁", 37.5794444444, 126.9911111111));
         PhotoFile photoFile1 = createPhotoFile(11L, createFileEntity(101L, "gyeongbokgung-1.jpg", ".jpg"), place1);
         PhotoFile photoFile2 = createPhotoFile(12L, createFileEntity(102L, "gyeongbokgung-2.png", ".png"), place1);
-        given(placeRepository.findVisiblePlacesInBounds(bound)).willReturn(List.of(place1, place2));
+        given(placeRepository.findVisiblePlacesInBounds(bound, condition)).willReturn(List.of(place1, place2));
         given(photoFileRepository.findByPlaceInWithFile(List.of(place1, place2)))
             .willReturn(List.of(photoFile1, photoFile2));
 
         // When
-        List<PlaceMarkerResponse> result = placeService.findPlacesInMap(bound);
+        List<PlaceMarkerResponse> result = placeService.findPlacesInMap(bound, condition);
 
         // Then
         assertAll(
@@ -362,6 +366,8 @@ class PlaceServiceTest {
                 () -> assertEquals(101L, result.get(0).photos().get(0).fileSrl()),
                 () -> assertEquals("gyeongbokgung-1.jpg", result.get(0).photos().get(0).fileName()),
                 () -> assertEquals("/api/places/2/photos/11", result.get(0).photos().get(0).imageUrl()),
+                () -> assertEquals(List.of("night", "야경"), result.get(0).tags()),
+                () -> assertEquals(List.of(), result.get(1).tags()),
                 () -> assertEquals(1L, result.get(1).plSrl()),
                 () -> assertEquals("창덕궁", result.get(1).plNm()),
                 () -> assertTrue(result.get(1).photos().isEmpty())
@@ -561,6 +567,18 @@ class PlaceServiceTest {
         // When
         Transactional transactional = PlaceService.class
                 .getMethod("findPlaceDetail", Long.class)
+                .getAnnotation(Transactional.class);
+
+        // Then
+        assertNotNull(transactional);
+        assertTrue(transactional.readOnly());
+    }
+
+    @Test
+    void 지도조회는_읽기전용_트랜잭션으로_수행된다() throws NoSuchMethodException {
+        // When
+        Transactional transactional = PlaceService.class
+                .getMethod("findPlacesInMap", MapBound.class, PlaceSearchCondition.class)
                 .getAnnotation(Transactional.class);
 
         // Then

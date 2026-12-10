@@ -3,11 +3,15 @@ package talkingpotatoes.pickplaceapi.place.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.BDDMockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_AUTH_ACCESS_DENIED;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_INVALID_KEYWORD;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_INVALID_TAG;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_NOT_FOUND;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_PHOTO_NOT_FOUND;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_REQUEST_MISSING_PARAMETER;
@@ -16,9 +20,11 @@ import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_RE
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -34,6 +40,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import talkingpotatoes.pickplaceapi.global.config.SecurityConfig;
@@ -41,11 +48,14 @@ import talkingpotatoes.pickplaceapi.global.exception.AuthException;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.SessionUserPrincipal;
 import talkingpotatoes.pickplaceapi.global.security.SpringSecurityAuditorAware;
+import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 import talkingpotatoes.pickplaceapi.place.dto.MapBound;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse.PlacePhotoResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceSearchCondition;
 import talkingpotatoes.pickplaceapi.place.service.PlaceService;
 import talkingpotatoes.pickplaceapi.user.domain.UserRole;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
@@ -87,6 +97,7 @@ class PlaceControllerTest {
                         new PlacePhotoResponse(11L, 101L, "gyeongbokgung-1.jpg", ".jpg", "/api/places/1/photos/11"),
                         new PlacePhotoResponse(12L, 102L, "gyeongbokgung-2.png", ".png", "/api/places/1/photos/12")
                 ),
+                List.of("night", "palace"),
                 LocalDateTime.of(2026, 11, 1, 10, 0, 0),
                 LocalDateTime.of(2026, 11, 2, 11, 30, 0),
                 true
@@ -120,6 +131,9 @@ class PlaceControllerTest {
                 .andExpect(jsonPath("$.data.photos[0].imageUrl").value("/api/places/1/photos/11"))
                 .andExpect(jsonPath("$.data.photos[1].photoFileSrl").value(12))
                 .andExpect(jsonPath("$.data.photos[1].imageUrl").value("/api/places/1/photos/12"))
+                .andExpect(jsonPath("$.data.tags", hasSize(2)))
+                .andExpect(jsonPath("$.data.tags[0]").value("night"))
+                .andExpect(jsonPath("$.data.tags[1]").value("palace"))
                 .andExpect(jsonPath("$.data.createdBy").doesNotExist())
                 .andExpect(jsonPath("$.data.updatedBy").doesNotExist())
                 .andExpect(content().string(not(containsString(WRITER_ID))));
@@ -289,11 +303,14 @@ class PlaceControllerTest {
     void 지도영역을_쿼리파라미터로_GET_조회하면_마커목록을_camelCase로_반환한다() throws Exception {
         // Given
         MapBound expectedBound = new MapBound(37.0, 126.0, 38.0, 127.0);
-        given(placeService.findPlacesInMap(expectedBound)).willReturn(List.of(new PlaceMarkerResponse(
-                1L, "경복궁", "조선 법궁", "서울 종로구 사직로 161", "광화문", "03045",
-                37.5786111111, 126.9772222222,
-                List.of(new PlacePhotoResponse(11L, 101L, "gyeongbokgung-1.jpg", ".jpg", "/api/places/1/photos/11"))
-        )));
+        given(placeService.findPlacesInMap(expectedBound, PlaceSearchCondition.empty()))
+                .willReturn(List.of(new PlaceMarkerResponse(
+                        1L, "경복궁", "조선 법궁", "서울 종로구 사직로 161", "광화문", "03045",
+                        37.5786111111, 126.9772222222,
+                        List.of(new PlacePhotoResponse(
+                                11L, 101L, "gyeongbokgung-1.jpg", ".jpg", "/api/places/1/photos/11")),
+                        List.of("night", "palace")
+                )));
 
         // When & Then
         mockMvc.perform(get("/api/places")
@@ -312,8 +329,10 @@ class PlaceControllerTest {
                 .andExpect(jsonPath("$.data[0].plLng").value(126.9772222222))
                 .andExpect(jsonPath("$.data[0].photos[0].photoFileSrl").value(11))
                 .andExpect(jsonPath("$.data[0].photos[0].imageUrl").value("/api/places/1/photos/11"))
+                .andExpect(jsonPath("$.data[0].tags[0]").value("night"))
+                .andExpect(jsonPath("$.data[0].tags[1]").value("palace"))
                 .andExpect(jsonPath("$.data[0].pl_srl").doesNotExist());
-        then(placeService).should().findPlacesInMap(expectedBound);
+        then(placeService).should().findPlacesInMap(expectedBound, PlaceSearchCondition.empty());
     }
 
     @Test
@@ -330,7 +349,7 @@ class PlaceControllerTest {
                 .andExpect(jsonPath("$.code").value("ERR_REQUEST_MISSING_PARAMETER"))
                 .andExpect(jsonPath("$.message").value(ERR_REQUEST_MISSING_PARAMETER.getKorErrorMessage()))
                 .andExpect(jsonPath("$.data").doesNotExist());
-        then(placeService).should(never()).findPlacesInMap(any());
+        then(placeService).should(never()).findPlacesInMap(any(), any());
     }
 
     @Test
@@ -382,7 +401,7 @@ class PlaceControllerTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("ERR_REQUEST_TYPE_MISMATCH"))
                 .andExpect(content().string(not(containsString("<script>"))));
-        then(placeService).should(never()).findPlacesInMap(any());
+        then(placeService).should(never()).findPlacesInMap(any(), any());
     }
 
     @Test
@@ -397,7 +416,7 @@ class PlaceControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_LATITUDE"));
-        then(placeService).should(never()).findPlacesInMap(any());
+        then(placeService).should(never()).findPlacesInMap(any(), any());
     }
 
     @Test
@@ -411,7 +430,7 @@ class PlaceControllerTest {
                         .with(loginAs(WRITER_ID)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_LONGITUDE"));
-        then(placeService).should(never()).findPlacesInMap(any());
+        then(placeService).should(never()).findPlacesInMap(any(), any());
     }
 
     @Test
@@ -425,7 +444,7 @@ class PlaceControllerTest {
                         .with(loginAs(WRITER_ID)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_MAP"));
-        then(placeService).should(never()).findPlacesInMap(any());
+        then(placeService).should(never()).findPlacesInMap(any(), any());
     }
 
     @Test
@@ -437,7 +456,7 @@ class PlaceControllerTest {
                         .param("neLat", "38.0")
                         .param("neLng", "127.0"))
                 .andExpect(status().isUnauthorized());
-        then(placeService).should(never()).findPlacesInMap(any());
+        then(placeService).should(never()).findPlacesInMap(any(), any());
     }
 
     @Test
@@ -507,6 +526,218 @@ class PlaceControllerTest {
         mockMvc.perform(get("/api/place/{plSrl}", 1L).with(loginAs(WRITER_ID)))
                 .andExpect(status().isNotFound());
         then(placeService).shouldHaveNoInteractions();
+    }
+
+    @Test
+    void 지도조회에서_keyword와_반복_tags를_정규화해_서비스에_넘긴다() throws Exception {
+        // Given
+        MapBound expectedBound = new MapBound(37.0, 126.0, 38.0, 127.0);
+        PlaceSearchCondition expected = new PlaceSearchCondition("야경", List.of("night", "palace"));
+        given(placeService.findPlacesInMap(expectedBound, expected)).willReturn(List.of());
+
+        // When & Then
+        mockMvc.perform(mapRequest()
+                        .param("keyword", "  야경 ")
+                        .param("tags", " Night ")
+                        .param("tags", "palace")
+                        .param("tags", "NIGHT")
+                        .with(loginAs(WRITER_ID)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data", hasSize(0)));
+        then(placeService).should().findPlacesInMap(expectedBound, expected);
+    }
+
+    @Test
+    void 지도조회에서_쉼표로_구분한_단일_tags와_반복_tags는_같은_두태그로_검색한다() throws Exception {
+        // Given
+        MapBound expectedBound = new MapBound(37.0, 126.0, 38.0, 127.0);
+        PlaceSearchCondition expected = new PlaceSearchCondition(null, List.of("a", "b"));
+
+        // When
+        mockMvc.perform(mapRequest().param("tags", "a,b").with(loginAs(WRITER_ID)))
+                .andExpect(status().isOk());
+        mockMvc.perform(mapRequest().param("tags", "a").param("tags", "b").with(loginAs(WRITER_ID)))
+                .andExpect(status().isOk());
+
+        // Then
+        ArgumentCaptor<PlaceSearchCondition> captor = ArgumentCaptor.forClass(PlaceSearchCondition.class);
+        then(placeService).should(times(2)).findPlacesInMap(eq(expectedBound), captor.capture());
+        assertEquals(List.of(expected, expected), captor.getAllValues());
+        assertEquals(List.of("a", "b"), captor.getValue().tags());
+    }
+
+    @Test
+    void 지도조회에서_반복_tags_값에_쉼표가_있으면_400_ERR_PLACE_INVALID_TAG를_반환한다() throws Exception {
+        // When & Then - 값이 여러 개면 Spring이 쉼표로 나누지 않으므로 정규화 규칙이 거부한다
+        mockMvc.perform(mapRequest().param("tags", "서울,야경").param("tags", "night").with(loginAs(WRITER_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_TAG"))
+                .andExpect(jsonPath("$.message").value(ERR_PLACE_INVALID_TAG.getKorErrorMessage()));
+        then(placeService).should(never()).findPlacesInMap(any(), any());
+    }
+
+    @Test
+    void 지도조회에서_빈_keyword와_빈_tags는_필터없이_조회한다() throws Exception {
+        // When & Then
+        mockMvc.perform(mapRequest()
+                        .param("keyword", "   ")
+                        .param("tags", "")
+                        .with(loginAs(WRITER_ID)))
+                .andExpect(status().isOk());
+        then(placeService).should()
+                .findPlacesInMap(new MapBound(37.0, 126.0, 38.0, 127.0), PlaceSearchCondition.empty());
+    }
+
+    @Test
+    void 지도조회에서_keyword가_50자를_넘으면_400_ERR_PLACE_INVALID_KEYWORD를_반환하고_입력값을_반사하지않는다()
+            throws Exception {
+        // Given
+        String keyword = "<b>" + "a".repeat(48);
+
+        // When & Then
+        mockMvc.perform(mapRequest().param("keyword", keyword).with(loginAs(WRITER_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_KEYWORD"))
+                .andExpect(jsonPath("$.message").value(ERR_PLACE_INVALID_KEYWORD.getKorErrorMessage()))
+                .andExpect(content().string(not(containsString("<b>"))));
+        then(placeService).should(never()).findPlacesInMap(any(), any());
+    }
+
+    @Test
+    void 지도조회에서_keyword가_정확히_50자면_조회한다() throws Exception {
+        // When & Then
+        mockMvc.perform(mapRequest().param("keyword", "가".repeat(50)).with(loginAs(WRITER_ID)))
+                .andExpect(status().isOk());
+        then(placeService).should().findPlacesInMap(any(), any());
+    }
+
+    @Test
+    void 지도조회에서_tags가_11개면_400_ERR_PLACE_INVALID_TAG를_반환한다() throws Exception {
+        // Given
+        String[] tags = IntStream.rangeClosed(1, 11).mapToObj(i -> "tag" + i).toArray(String[]::new);
+
+        // When & Then
+        mockMvc.perform(mapRequest().param("tags", tags).with(loginAs(WRITER_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_TAG"))
+                .andExpect(jsonPath("$.message").value(ERR_PLACE_INVALID_TAG.getKorErrorMessage()));
+        then(placeService).should(never()).findPlacesInMap(any(), any());
+    }
+
+    @Test
+    void 지도조회에서_tag가_20자를_넘으면_400_ERR_PLACE_INVALID_TAG를_반환한다() throws Exception {
+        // When & Then
+        mockMvc.perform(mapRequest().param("tags", "<i>" + "a".repeat(18)).with(loginAs(WRITER_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_TAG"))
+                .andExpect(content().string(not(containsString("<i>"))));
+        then(placeService).should(never()).findPlacesInMap(any(), any());
+    }
+
+    @Test
+    void 로그인하지않은_사용자가_검색조건으로_지도를_조회하면_401을_반환한다() throws Exception {
+        // When & Then
+        mockMvc.perform(mapRequest().param("keyword", "야경").param("tags", "night"))
+                .andExpect(status().isUnauthorized());
+        then(placeService).should(never()).findPlacesInMap(any(), any());
+    }
+
+    @Test
+    void 장소등록_request파트의_tags가_서비스에_전달된다() throws Exception {
+        // Given
+        given(placeService.createPlace(any(), any())).willReturn(new PlaceCreateResponse(10L));
+
+        // When
+        mockMvc.perform(multipart("/api/places")
+                        .file(placeRequestPart("\"tags\":[\" Night \",\"야경\"]"))
+                        .with(loginAs(WRITER_ID))
+                        .with(csrf()))
+                .andExpect(status().isCreated());
+
+        // Then
+        ArgumentCaptor<PlaceRequest> captor = ArgumentCaptor.forClass(PlaceRequest.class);
+        then(placeService).should().createPlace(captor.capture(), any());
+        assertEquals(List.of(" Night ", "야경"), captor.getValue().getTags());
+    }
+
+    @Test
+    void 장소수정_request파트의_빈_tags는_빈목록으로_tags가없으면_null로_전달된다() throws Exception {
+        // When
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/places/{plSrl}", 1L)
+                        .file(placeRequestPart("\"tags\":[]"))
+                        .with(loginAs(WRITER_ID))
+                        .with(csrf()))
+                .andExpect(status().isOk());
+        mockMvc.perform(multipart(HttpMethod.PATCH, "/api/places/{plSrl}", 2L)
+                        .file(placeRequestPart())
+                        .with(loginAs(WRITER_ID))
+                        .with(csrf()))
+                .andExpect(status().isOk());
+
+        // Then
+        ArgumentCaptor<PlaceRequest> emptyCaptor = ArgumentCaptor.forClass(PlaceRequest.class);
+        ArgumentCaptor<PlaceRequest> nullCaptor = ArgumentCaptor.forClass(PlaceRequest.class);
+        then(placeService).should().updatePlace(eq(1L), emptyCaptor.capture(), any());
+        then(placeService).should().updatePlace(eq(2L), nullCaptor.capture(), any());
+        assertEquals(List.of(), emptyCaptor.getValue().getTags());
+        assertNull(nullCaptor.getValue().getTags());
+    }
+
+    @Test
+    void 장소등록에서_태그규칙을_어기면_400_ERR_PLACE_INVALID_TAG_공통에러응답을_반환한다() throws Exception {
+        // Given - 태그 검증은 엔티티(서비스 아래)에서 하므로 서비스 예외로 계약만 확인한다
+        given(placeService.createPlace(any(), any())).willThrow(new PlaceException(ERR_PLACE_INVALID_TAG));
+
+        // When & Then
+        mockMvc.perform(multipart("/api/places")
+                        .file(placeRequestPart("\"tags\":[\"aaaaaaaaaaaaaaaaaaaaa\"]"))
+                        .with(loginAs(WRITER_ID))
+                        .with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_TAG"))
+                .andExpect(jsonPath("$.message").value(ERR_PLACE_INVALID_TAG.getKorErrorMessage()))
+                .andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test
+    void 장소등록_request의_tags에_쉼표가_든_태그가_있으면_400_ERR_PLACE_INVALID_TAG를_반환한다() throws Exception {
+        // Given - 서비스가 엔티티를 만들 때처럼 실제 Place 생성자로 태그 규칙을 적용한다
+        given(placeService.createPlace(any(), any())).willAnswer(invocation -> {
+            new Place(invocation.getArgument(0, PlaceRequest.class));
+            return new PlaceCreateResponse(10L);
+        });
+
+        // When & Then
+        mockMvc.perform(multipart("/api/places")
+                        .file(placeRequestPart("\"tags\":[\"서울,야경\"]"))
+                        .with(loginAs(WRITER_ID))
+                        .with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("ERR_PLACE_INVALID_TAG"))
+                .andExpect(jsonPath("$.message").value(ERR_PLACE_INVALID_TAG.getKorErrorMessage()))
+                .andExpect(content().string(not(containsString("서울,야경"))));
+    }
+
+    private MockHttpServletRequestBuilder mapRequest() {
+        return get("/api/places")
+                .param("swLat", "37.0")
+                .param("swLng", "126.0")
+                .param("neLat", "38.0")
+                .param("neLng", "127.0");
+    }
+
+    private MockMultipartFile placeRequestPart(String extraField) {
+        String json = """
+                {"plNm":"경복궁","plLat":37.5786111111,"plLng":126.9772222222,%s}
+                """.formatted(extraField);
+        return new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE,
+                json.getBytes(StandardCharsets.UTF_8));
     }
 
     private MockMultipartFile placeRequestPart() {

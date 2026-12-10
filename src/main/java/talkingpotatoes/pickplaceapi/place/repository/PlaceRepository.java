@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 import talkingpotatoes.pickplaceapi.place.dto.MapBound;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceSearchCondition;
 
 /**
  * 장소 Repository
@@ -20,14 +21,38 @@ import talkingpotatoes.pickplaceapi.place.dto.MapBound;
  */
 public interface PlaceRepository extends JpaRepository<Place, Long> {
 
+    /**
+     * 지도 영역 안에서 검색 조건에 맞는 장소를 태그와 함께 조회한다.
+     * <pre>
+     *  - 조건: 영역 AND (검색어가 있으면 장소명 또는 설명에 포함) AND (태그가 있으면 그중 하나라도 가진 장소).
+     *  - 검색어·태그는 모두 파라미터로 바인딩한다. LIKE 패턴은 PlaceSearchCondition.keywordPattern()이 '!'로 이스케이프한다.
+     *  - 태그는 LEFT JOIN FETCH로 함께 읽어 N+1을 막는다. 태그 필터는 EXISTS 서브쿼리로 걸어
+     *    fetch된 태그 컬렉션이 필터에 맞는 태그로 잘리지 않게 한다.
+     * </pre>
+     */
     @Query("""
                 SELECT DISTINCT p
                 FROM Place p
+                LEFT JOIN FETCH p.tags
                 WHERE p.plLat BETWEEN :#{#bound.swLat} AND :#{#bound.neLat}
                   AND p.plLng BETWEEN :#{#bound.swLng} AND :#{#bound.neLng}
+                  AND (:#{#condition.hasKeyword()} = false
+                       OR p.plNm LIKE :#{#condition.keywordPattern()} ESCAPE '!'
+                       OR p.plDesc LIKE :#{#condition.keywordPattern()} ESCAPE '!')
+                  AND (:#{#condition.hasTags()} = false
+                       OR EXISTS (
+                           SELECT 1
+                           FROM Place tp
+                           JOIN tp.tags t
+                           WHERE tp = p
+                             AND t IN :#{#condition.tags()}
+                       ))
                 ORDER BY p.plSrl DESC
             """)
-    List<Place> findVisiblePlacesInBounds(@Param("bound") MapBound bound);
+    List<Place> findVisiblePlacesInBounds(
+            @Param("bound") MapBound bound,
+            @Param("condition") PlaceSearchCondition condition
+    );
 
     /**
      * 장소를 쓰기 락(SELECT ... FOR UPDATE)으로 조회한다.

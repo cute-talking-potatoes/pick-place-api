@@ -27,6 +27,7 @@ import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceSearchCondition;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
 
 /**
@@ -111,8 +112,10 @@ public class PlaceService {
         fileService.deletePlacePhoto(photoFile);
     }
 
-    public List<PlaceMarkerResponse> findPlacesInMap(MapBound bound) {
-        List<Place> places = placeRepository.findVisiblePlacesInBounds(bound);
+    /** 지도 영역과 검색 조건(검색어·태그)에 맞는 장소 마커를 태그·사진과 함께 조회한다. */
+    @Transactional(readOnly = true)
+    public List<PlaceMarkerResponse> findPlacesInMap(MapBound bound, PlaceSearchCondition condition) {
+        List<Place> places = placeRepository.findVisiblePlacesInBounds(bound, condition);
         Map<Long, List<PhotoFile>> photoFileMap = findPhotoFilesByPlace(places);
 
         return places.stream()
