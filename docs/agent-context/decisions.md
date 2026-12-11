@@ -2,6 +2,20 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-11 — 이슈 #14 3단계: 추천 장소 목록과 추천 전략 구조 (issue14-recommend)
+
+- 배경: 이슈 #14 "장소 추천" 항목. 비기능 요구 — 추천 방식이 AI 등으로 바뀌어도 장소 등록·조회·지도 탐색에 영향이 적어야 함.
+- 결정:
+  - `GET /api/places/recommendations?sort=LATEST|POPULAR|DISTANCE|TAGS&size=&lat=&lng=&tags=`, 응답 `data {appliedSort, places[]}`(마커 필드 + distanceKm·matchedTagCount, 미해당은 null).
+  - 구조: `PlaceRecommendationStrategy` 인터페이스 + 방식별 Spring 빈 + EnumMap(누락·중복 시 기동 실패), 추천 전용 리포지토리, 순위 조회 → IN 로딩 → 기존 PlaceMarkerAssembler 2단계. 새 방식은 enum 값 + 빈 하나로 확장.
+  - TAGS 기준: 요청 tags → 회원 온보딩 취향(PlaceTags 규칙 정규화) → 없으면 POPULAR 대체(사용자 선택: "내 취향 기반").
+  - DISTANCE 기준: 요청 lat·lng → 회원 프로필 출발지 → 없으면 400(사용자 선택: "요청 좌표, 없으면 내 출발지"). DB에서 하버사인 중간값 정렬, km는 Java.
+  - LATEST는 plSrl 내림차순(인덱스, 동률 없음), 모든 동률은 최신순.
+- 고려한 대안: 서비스 내 switch 분기(확장 시 기존 코드 수정 필요해 기각), 후보 반경 축소 후 앱 계산(반경 추정·재조회 필요해 기각), createdAt 최신순(Codex 지적, 확인자 2명이 계약 허용·동등 역전으로 기각), 미해당 근거 필드 키 제거(Codex 지적, 계약 허용으로 기각).
+- 영향과 후속 작업: 웹은 `data.places`를 읽어야 한다. 스키마 변경 없음. minor — 추천 쿼리 전체 스캔(규모 증가 시 bounding box·(pl_lat, pl_lng) 인덱스·좋아요 수 비정규화), MySQL 실행 미검증.
+- waive(사용자 승인, #14 범위): dependency-scan(#24), secrets-scan(docs/project·evidence 오탐).
+- 관련 task_id와 증거 경로: `issue14-recommend` — `docs/agent-context/evidence/issue14-recommend/` (HIGH, 재시도 0회, Codex cross-review 3건 모두 기각, user-approval approved, GATE: PASSED)
+
 ## 2026-12-11 — 이슈 #14 2단계: 장소 좋아요·북마크·신고 (issue14-reactions)
 
 - 배경: 이슈 #14 "사용자 반응" 항목(좋아요, 북마크, 신고).
