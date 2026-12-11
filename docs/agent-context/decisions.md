@@ -2,6 +2,23 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-11 — 이슈 #14 2단계: 장소 좋아요·북마크·신고 (issue14-reactions)
+
+- 배경: 이슈 #14 "사용자 반응" 항목(좋아요, 북마크, 신고).
+- 결정:
+  - 좋아요 PUT/DELETE `/api/places/{plSrl}/like`(멱등, {liked, likeCount}), 북마크 PUT/DELETE `/bookmark`(멱등, 메모·평가 미사용) + `GET /api/users/me/bookmarks`(사용자 선택: "추가·해제·내 목록").
+  - 신고 POST `/reports` {reason enum 이름 문자열, detail ≤500 코드 포인트}, 1인 1회 409, 본인 장소 403(사용자 선택: "사유 선택 + 상세, 1인 1회").
+  - 장소 삭제: 좋아요·처리된 신고는 함께 삭제, PENDING 신고는 409 ERR_PLACE_HAS_PENDING_REPORTS(사용자 선택: "좋아요는 같이 삭제, 신고는 거부"). 북마크 등 참조 409가 먼저 검사된다.
+  - 동시성: 반응 추가 시 장소 PESSIMISTIC_READ(MySQL for share), 제약 위반 시 새 트랜잭션에서 재판단 + 1회 재시도. 좋아요 취소는 잠금 읽기 → DELETE → 집계 순서로 RR 스냅샷이 삭제 뒤 생성.
+  - 상세 응답 likeCount/liked/bookmarked, 지도 마커 likeCount(집계 1회).
+- 고려한 대안: 좋아요·신고 모두 함께 삭제 또는 모두 409(사용자 기각), FK 위반을 404로만 변환(락 없이는 경합 시 500 가능해 공유 락 채택), 전역 Jackson으로 enum 숫자 차단(다른 API 영향으로 DTO 전용 역직렬화 채택).
+- 영향과 후속 작업:
+  - 배포 전 issue-14.sql 2단계 적용(북마크 중복·NULL·FK 규칙 사전 조회).
+  - minor 남음: F15 좋아요 취소 회원 서브쿼리 락 범위(userSrl 사용 권장), F7 InnoDB 데드락·락 타임아웃 500, F3 rate limit 없음, F8 신고 Location의 GET 없음(관리자 단계).
+  - 동시성은 H2로만 검증. MySQL Testcontainers 도입이 후속 과제.
+- waive(사용자 승인, #14 범위): dependency-scan(#24), secrets-scan(docs/project·evidence 오탐).
+- 관련 task_id와 증거 경로: `issue14-reactions` — `docs/agent-context/evidence/issue14-reactions/` (HIGH, 재시도 1회, Codex cross-review 6건 중 5 확인·1 기각, db-review passed, user-approval approved, GATE: PASSED)
+
 ## 2026-12-10 — 이슈 #14 1단계: 장소 태그 저장과 지도 검색어·태그 필터 (issue14-tags-search)
 
 - 배경: 이슈 #14의 "장소 등록 시 태그 저장", "검색어 또는 태그로 필터링" 항목. 사용자가 #14 전 범위를 단계별 커밋으로 진행하기로 했다(태그·검색 → 좋아요·북마크·신고 → 추천 → 관리자).
