@@ -38,6 +38,9 @@ import talkingpotatoes.pickplaceapi.global.exception.AuthException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.repository.BookmarkRepository;
+import talkingpotatoes.pickplaceapi.place.repository.PlaceLikeRepository;
+import talkingpotatoes.pickplaceapi.place.repository.PlaceReportRepository;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
 
 /**
@@ -68,6 +71,12 @@ class PlaceDeletePhotoCleanupTest {
     private PhotoFileRepository photoFileRepository;
     @Mock
     private UserFileRepository userFileRepository;
+    @Mock
+    private PlaceLikeRepository placeLikeRepository;
+    @Mock
+    private PlaceReportRepository placeReportRepository;
+    @Mock
+    private BookmarkRepository bookmarkRepository;
 
     @TempDir
     Path tempDir;
@@ -86,7 +95,9 @@ class PlaceDeletePhotoCleanupTest {
                 fileMetadataService, fileDownloadService, photoFileRepository
         );
         placeService = new PlaceService(
-                userInfoProvider, placeRepository, photoFileRepository, fileService, fileDownloadService
+                userInfoProvider, placeRepository, photoFileRepository, fileService, fileDownloadService,
+                new PlaceMarkerAssembler(photoFileRepository, placeLikeRepository),
+                placeLikeRepository, placeReportRepository, bookmarkRepository
         );
     }
 

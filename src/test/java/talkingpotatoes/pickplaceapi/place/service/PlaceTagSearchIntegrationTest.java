@@ -70,6 +70,7 @@ import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({
     PlaceService.class,
+    PlaceMarkerAssembler.class,
     FileService.class,
     FileMetadataService.class,
     LocalFileStorageService.class,
@@ -317,7 +318,7 @@ class PlaceTagSearchIntegrationTest {
                 () -> assertEquals(3, result.size()),
                 () -> result.forEach(marker -> assertFalse(marker.tags().isEmpty())),
                 () -> result.forEach(marker -> assertEquals(1, marker.photos().size())),
-                () -> assertEquals(2, statistics.getPrepareStatementCount(), "장소+태그 1회, 사진 1회만 조회한다"),
+                () -> assertEquals(3, statistics.getPrepareStatementCount(), "장소+태그 1회, 사진 1회, 좋아요 수 1회만 조회한다"),
                 () -> assertEquals(0, statistics.getCollectionFetchCount(), "태그 지연 로딩 추가 조회가 없어야 한다"),
                 () -> assertEquals(0, statistics.getEntityFetchCount(), "엔티티 지연 로딩 추가 조회가 없어야 한다")
         );

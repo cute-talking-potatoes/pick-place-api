@@ -26,6 +26,12 @@ public enum SuccessCode {
     SUC_PLACE_UPDATE("장소 수정 성공"),
     SUC_PLACE_DELETE("장소 삭제 성공"),
     SUC_PLACE_PHOTO_DELETE("장소 사진 삭제 성공"),
+    SUC_PLACE_LIKE("장소 좋아요 성공"),
+    SUC_PLACE_UNLIKE("장소 좋아요 취소 성공"),
+    SUC_PLACE_BOOKMARK("장소 북마크 성공"),
+    SUC_PLACE_UNBOOKMARK("장소 북마크 취소 성공"),
+    SUC_PLACE_REPORT_CREATE("장소 신고 접수 성공"),
+    SUC_PLACE_BOOKMARK_FIND("내 북마크 목록 조회 성공"),
     ;
 
     private final String message;

@@ -58,6 +58,9 @@ public enum ExceptionCode {
     // 태그·검색어 오류는 입력값을 응답에 되돌려 주지 않도록 고정 메시지만 쓴다.
     ERR_PLACE_INVALID_TAG(HttpStatus.BAD_REQUEST, "태그는 쉼표 없이 1~20자로 최대 10개까지 입력할 수 있습니다."),
     ERR_PLACE_INVALID_KEYWORD(HttpStatus.BAD_REQUEST, "검색어는 50자 이하로 입력해 주세요."),
+    ERR_PLACE_HAS_PENDING_REPORTS(HttpStatus.CONFLICT, "처리 대기 중인 신고가 있는 장소는 삭제할 수 없습니다."),
+    ERR_PLACE_ALREADY_REPORTED(HttpStatus.CONFLICT, "이미 신고한 장소입니다."),
+    ERR_PLACE_REPORT_OWN_PLACE(HttpStatus.FORBIDDEN, "본인이 등록한 장소는 신고할 수 없습니다."),
     ;
     private final HttpStatus status;
     private final String korErrorMessage;

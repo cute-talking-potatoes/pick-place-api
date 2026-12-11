@@ -21,14 +21,16 @@ public record PlaceMarkerResponse(
         Double plLat, // 위도
         Double plLng, // 경도
         List<PlacePhotoResponse> photos, // 등록 사진
-        List<String> tags // 태그 (정렬)
-        // TODO: 2026/07/2 좋아요 개수, 취향 추가 필요
+        List<String> tags, // 태그 (정렬)
+        long likeCount // 좋아요 수
+        // TODO: 2026/07/2 취향 추가 필요
 ) {
     public PlaceMarkerResponse(Place place) {
-        this(place, List.of());
+        this(place, List.of(), 0L);
     }
 
-    public PlaceMarkerResponse(Place place, List<PhotoFile> photoFiles) {
+    /** 장소·사진·좋아요 수로 마커 응답을 만든다. 좋아요 수는 PlaceMarkerAssembler가 집계해 넘긴다. */
+    public PlaceMarkerResponse(Place place, List<PhotoFile> photoFiles, long likeCount) {
         this(
                 place.getPlSrl(),
                 place.getPlNm(),
@@ -41,7 +43,8 @@ public record PlaceMarkerResponse(
                 photoFiles.stream()
                         .map(PlacePhotoResponse::new)
                         .toList(),
-                sortedTagsOf(place)
+                sortedTagsOf(place),
+                likeCount
         );
     }
 

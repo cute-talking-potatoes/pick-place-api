@@ -100,7 +100,10 @@ class PlaceControllerTest {
                 List.of("night", "palace"),
                 LocalDateTime.of(2026, 11, 1, 10, 0, 0),
                 LocalDateTime.of(2026, 11, 2, 11, 30, 0),
-                true
+                true,
+                12L,
+                true,
+                false
         );
         given(placeService.findPlaceDetail(1L)).willReturn(response);
 
@@ -120,6 +123,9 @@ class PlaceControllerTest {
                 .andExpect(jsonPath("$.data.plLat").value(37.5786111111))
                 .andExpect(jsonPath("$.data.plLng").value(126.9772222222))
                 .andExpect(jsonPath("$.data.isOwner").value(true))
+                .andExpect(jsonPath("$.data.likeCount").value(12))
+                .andExpect(jsonPath("$.data.liked").value(true))
+                .andExpect(jsonPath("$.data.bookmarked").value(false))
                 .andExpect(jsonPath("$.data.owner").doesNotExist())
                 .andExpect(jsonPath("$.data.createdAt").value(org.hamcrest.Matchers.startsWith("2026-11-01T10:00")))
                 .andExpect(jsonPath("$.data.updatedAt").value(org.hamcrest.Matchers.startsWith("2026-11-02T11:30")))
@@ -309,7 +315,8 @@ class PlaceControllerTest {
                         37.5786111111, 126.9772222222,
                         List.of(new PlacePhotoResponse(
                                 11L, 101L, "gyeongbokgung-1.jpg", ".jpg", "/api/places/1/photos/11")),
-                        List.of("night", "palace")
+                        List.of("night", "palace"),
+                        4L
                 )));
 
         // When & Then
@@ -331,6 +338,7 @@ class PlaceControllerTest {
                 .andExpect(jsonPath("$.data[0].photos[0].imageUrl").value("/api/places/1/photos/11"))
                 .andExpect(jsonPath("$.data[0].tags[0]").value("night"))
                 .andExpect(jsonPath("$.data[0].tags[1]").value("palace"))
+                .andExpect(jsonPath("$.data[0].likeCount").value(4))
                 .andExpect(jsonPath("$.data[0].pl_srl").doesNotExist());
         then(placeService).should().findPlacesInMap(expectedBound, PlaceSearchCondition.empty());
     }
