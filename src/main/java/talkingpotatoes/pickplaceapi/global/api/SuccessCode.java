@@ -32,6 +32,7 @@ public enum SuccessCode {
     SUC_PLACE_UNBOOKMARK("장소 북마크 취소 성공"),
     SUC_PLACE_REPORT_CREATE("장소 신고 접수 성공"),
     SUC_PLACE_BOOKMARK_FIND("내 북마크 목록 조회 성공"),
+    SUC_PLACE_RECOMMENDATION_FIND("추천 장소 조회 성공"),
     ;
 
     private final String message;

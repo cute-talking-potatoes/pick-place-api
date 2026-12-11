@@ -61,6 +61,13 @@ public enum ExceptionCode {
     ERR_PLACE_HAS_PENDING_REPORTS(HttpStatus.CONFLICT, "처리 대기 중인 신고가 있는 장소는 삭제할 수 없습니다."),
     ERR_PLACE_ALREADY_REPORTED(HttpStatus.CONFLICT, "이미 신고한 장소입니다."),
     ERR_PLACE_REPORT_OWN_PLACE(HttpStatus.FORBIDDEN, "본인이 등록한 장소는 신고할 수 없습니다."),
+    // 추천 목록 파라미터 오류도 입력값을 되돌려 주지 않도록 고정 메시지만 쓴다.
+    ERR_PLACE_INVALID_RECOMMENDATION_SORT(HttpStatus.BAD_REQUEST,
+            "추천 방식은 LATEST, POPULAR, DISTANCE, TAGS 중 하나로 입력해 주세요."),
+    ERR_PLACE_INVALID_RECOMMENDATION_SIZE(HttpStatus.BAD_REQUEST, "추천 개수는 1~50 사이로 입력해 주세요."),
+    ERR_PLACE_INVALID_RECOMMENDATION_ORIGIN(HttpStatus.BAD_REQUEST, "기준 위치는 위도와 경도를 함께 입력해 주세요."),
+    ERR_PLACE_RECOMMENDATION_ORIGIN_REQUIRED(HttpStatus.BAD_REQUEST,
+            "거리순 추천에는 기준 위치가 필요합니다. 위도·경도를 입력하거나 프로필에 출발 위치를 등록해 주세요."),
     ;
     private final HttpStatus status;
     private final String korErrorMessage;
