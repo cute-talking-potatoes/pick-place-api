@@ -125,7 +125,7 @@ class PlaceReactionControllerTest {
                         .with(loginAs(MEMBER_ID))
                         .with(csrf()))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, "/api/places/1/reports/7"))
+                .andExpect(header().string(HttpHeaders.LOCATION, "/api/admin/reports/7"))
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("장소 신고 접수 성공"))
                 .andExpect(jsonPath("$.data.plReportSrl").value(7));

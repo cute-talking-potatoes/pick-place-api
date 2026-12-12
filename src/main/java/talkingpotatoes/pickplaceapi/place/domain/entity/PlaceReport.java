@@ -16,6 +16,8 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import talkingpotatoes.pickplaceapi.global.domain.entity.BaseEntity;
+import talkingpotatoes.pickplaceapi.global.exception.ExceptionCode;
+import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.place.domain.ReportReason;
 import talkingpotatoes.pickplaceapi.place.domain.ReportStatus;
 import talkingpotatoes.pickplaceapi.user.domain.entity.User;
@@ -64,5 +66,19 @@ public class PlaceReport extends BaseEntity {
         this.place = place;
         this.reportReason = reportReason;
         this.reportDetail = reportDetail;
+    }
+
+    /**
+     * 관리자가 신고를 처리(RESOLVED)하거나 반려(REJECTED)한다. PENDING에서만 바꿀 수 있고, 이미 처리됐으면 409.
+     * 동시 처리 경합을 막으려면 PlaceReportRepository.findByIdForUpdate로 읽은 엔티티에서 호출한다.
+     */
+    public void process(ReportStatus result) {
+        if (result == null || result == ReportStatus.PENDING) {
+            throw new IllegalArgumentException("신고 처리 결과는 RESOLVED 또는 REJECTED여야 합니다.");
+        }
+        if (reportStatus != ReportStatus.PENDING) {
+            throw new PlaceException(ExceptionCode.ERR_PLACE_REPORT_ALREADY_PROCESSED);
+        }
+        this.reportStatus = result;
     }
 }

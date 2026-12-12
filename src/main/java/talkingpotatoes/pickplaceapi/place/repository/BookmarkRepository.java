@@ -29,7 +29,7 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long> {
 
     /**
      * 회원의 북마크를 장소·태그와 함께 최근 북마크순(bmkSrl 내림차순, IDENTITY라 등록 순서와 같다)으로 조회한다.
-     * 장소와 태그를 fetch join해 N+1을 막는다.
+     * 장소와 태그를 fetch join해 N+1을 막는다. 숨김·삭제된 장소의 북마크는 행을 남긴 채 목록에서만 뺀다(복구 시 다시 보임).
      */
     @Query("""
                 SELECT b
@@ -37,6 +37,7 @@ public interface BookmarkRepository extends JpaRepository<Bookmark, Long> {
                 JOIN FETCH b.place p
                 LEFT JOIN FETCH p.tags
                 WHERE b.user.userId = :userId
+                  AND p.plSts = ACTIVE
                 ORDER BY b.bmkSrl DESC
             """)
     List<Bookmark> findAllByUserIdWithPlace(@Param("userId") String userId);

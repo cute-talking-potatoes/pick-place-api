@@ -56,14 +56,14 @@ public class PlaceReactionController {
         return ApiResponse.ok(SUC_PLACE_UNBOOKMARK, placeReactionService.unbookmark(plSrl));
     }
 
-    /** 신고를 접수하고 201 Created와 신고 경로(Location)를 돌려준다. */
+    /** 신고를 접수하고 201 Created와 신고 경로(Location, 관리자 신고 상세 GET /api/admin/reports/{plReportSrl})를 돌려준다. */
     @PostMapping("/reports")
     public ResponseEntity<ApiResponse<PlaceReportCreateResponse>> report(
             @PathVariable Long plSrl,
             @Valid @RequestBody PlaceReportRequest request
     ) {
         PlaceReportCreateResponse response = placeReactionService.report(plSrl, request);
-        URI location = URI.create("/api/places/" + plSrl + "/reports/" + response.plReportSrl());
+        URI location = URI.create("/api/admin/reports/" + response.plReportSrl());
         return ApiResponse.created(location, SUC_PLACE_REPORT_CREATE, response);
     }
 }

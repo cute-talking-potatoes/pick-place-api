@@ -9,6 +9,8 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -19,6 +21,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import talkingpotatoes.pickplaceapi.global.domain.ActiveStatus;
 import talkingpotatoes.pickplaceapi.global.domain.entity.BaseEntity;
 import talkingpotatoes.pickplaceapi.global.exception.ExceptionCode;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
@@ -77,6 +80,11 @@ public class Place extends BaseEntity {
     @CollectionTable(name = "tb_place_tag", joinColumns = @JoinColumn(name = "pl_srl"))
     @Column(name = "tag_nm", length = PlaceTags.MAX_TAG_LENGTH, nullable = false)
     private Set<String> tags = new LinkedHashSet<>();
+
+    // 노출 상태. ACTIVE(노출)·HIDDEN(관리자 숨김)·DELETED(정책 위반 논리 삭제)만 쓴다. 바꾸는 것은 아래 상태 전이 메서드뿐이다.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pl_sts", length = 20, nullable = false)
+    private ActiveStatus plSts = ActiveStatus.ACTIVE;
 
     public Place(PlaceRequest request) {
         validCheck(request);
@@ -172,5 +180,33 @@ public class Place extends BaseEntity {
 
     private static String blankToNull(String value) {
         return value.isBlank() ? null : value;
+    }
+
+    /** 일반 사용자에게 노출되는 장소인지 확인한다. ACTIVE가 아니면 조회·반응·작성자 수정이 모두 404다. */
+    public boolean isActive() {
+        return plSts == ActiveStatus.ACTIVE;
+    }
+
+    /** 관리자 숨김. 이미 숨김이면 그대로 두고, 정책 위반 삭제된 장소면 409. */
+    public void hide() {
+        checkNotDeleted();
+        this.plSts = ActiveStatus.HIDDEN;
+    }
+
+    /** 관리자 숨김 해제(복구). 이미 노출 중이면 그대로 두고, 정책 위반 삭제된 장소면 409. */
+    public void restore() {
+        checkNotDeleted();
+        this.plSts = ActiveStatus.ACTIVE;
+    }
+
+    /** 정책 위반 삭제(논리 삭제). 행은 남기고 상태만 DELETED로 바꾸며 되돌릴 수 없다. 반복 호출해도 그대로다. */
+    public void deleteByPolicy() {
+        this.plSts = ActiveStatus.DELETED;
+    }
+
+    private void checkNotDeleted() {
+        if (plSts == ActiveStatus.DELETED) {
+            throw new PlaceException(ExceptionCode.ERR_PLACE_DELETED_STATUS_LOCKED);
+        }
     }
 }

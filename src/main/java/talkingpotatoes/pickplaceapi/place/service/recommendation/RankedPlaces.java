@@ -26,7 +26,8 @@ final class RankedPlaces {
     }
 
     /**
-     * 순위 순서대로 장소를 태그와 함께 읽는다(쿼리 1회). 순위 조회 뒤 삭제된 장소는 건너뛴다.
+     * 순위 순서대로 장소를 태그와 함께 읽는다(쿼리 1회). 로딩 쿼리에 없는 번호는 건너뛴다.
+     * 이 건너뛰기는 방어용이다. MySQL REPEATABLE READ에서는 순위 조회와 같은 스냅샷이라 그 사이 숨김·삭제는 반영되지 않는다.
      */
     static List<Place> load(PlaceRecommendationRepository repository, List<Long> rankedPlSrls) {
         if (rankedPlSrls.isEmpty()) {

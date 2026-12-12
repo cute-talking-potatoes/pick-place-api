@@ -131,11 +131,17 @@ public class PlaceReactionCommandService {
         throw cause;
     }
 
+    /** 노출 중(ACTIVE)인 장소를 읽는다. 숨김·삭제된 장소는 없는 장소와 같이 404다(반응 취소 포함). */
     private Place getPlace(Long plSrl) {
-        return placeRepository.findById(plSrl).orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
+        return placeRepository.findById(plSrl)
+                .filter(Place::isActive)
+                .orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
     }
 
+    /** 노출 중(ACTIVE)인 장소를 공유 락으로 읽는다. 관리자 숨김(쓰기 락)이 먼저 커밋됐으면 락을 얻은 뒤 404다. */
     private Place getPlaceForShare(Long plSrl) {
-        return placeRepository.findByIdForShare(plSrl).orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
+        return placeRepository.findByIdForShare(plSrl)
+                .filter(Place::isActive)
+                .orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
     }
 }

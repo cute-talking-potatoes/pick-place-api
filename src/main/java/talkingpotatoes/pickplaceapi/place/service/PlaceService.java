@@ -175,12 +175,17 @@ public class PlaceService {
         }
     }
 
+    /** 노출 중(ACTIVE)인 장소를 읽는다. 없거나 숨김·삭제된 장소는 작성자에게도 404다. */
     private Place getPlace(Long placeId) {
-        return placeRepository.findById(placeId).orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
+        return placeRepository.findById(placeId)
+                .filter(Place::isActive)
+                .orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
     }
 
+    /** 노출 중(ACTIVE)인 장소를 쓰기 락으로 읽는다. 관리자 숨김·삭제가 먼저 커밋됐으면 락을 얻은 뒤 404다. */
     private Place getPlaceForUpdate(Long placeId) {
         return placeRepository.findByIdForUpdate(placeId)
+                .filter(Place::isActive)
                 .orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
     }
 
