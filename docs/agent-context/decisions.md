@@ -2,6 +2,23 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-12 — 이슈 #14 4단계: 관리자 신고 검토·장소 숨김·정책 위반 삭제 (issue14-admin)
+
+- 배경: 이슈 #14 "관리자 기능" 항목과 "삭제·숨김 장소는 일반 사용자에게 노출되지 않아야 함" 비기능 요구.
+- 결정:
+  - 인가: `/api/admin/**` hasRole("ADMIN")(세션 필터가 DB 역할로 ROLE_* 부여), 권한 부족·CSRF 실패 403을 JsonAccessDeniedHandler로 공통 형식(ERR_AUTH_ACCESS_DENIED / ERR_AUTH_INVALID_CSRF).
+  - 숨김·삭제는 tb_place.pl_sts(ACTIVE/HIDDEN/DELETED) 논리 삭제(사용자 선택: "상태 컬럼(논리 삭제)"). 비ACTIVE는 지도·추천·내 북마크 제외, 상세·반응·신고·작성자 수정·삭제 404(작성자 포함).
+  - 신고 검토: 목록(상태별 최신순 페이지)·상세·처리(PENDING에서만), 숨김·삭제 시 해당 장소 PENDING 신고 자동 RESOLVED(사용자 선택: "목록·상세·처리"). 신고 접수 Location은 /api/admin/reports/{id}.
+  - 락 순서는 모든 경로에서 장소 → 신고(숨김·삭제: 장소 쓰기 락, 신고 처리: 장소 공유 락 → 신고 쓰기 락)로 InnoDB 교착 방지.
+- 고려한 대안: 관리자 삭제를 물리 삭제(신고 기록 소실로 기각), 장소별 신고 묶음 검토(사용자 기각), 추천 후보 상태 최신 재확인(Codex 지적, RR 일관 스냅샷이라 기각), 북마크 해제 공유 락(Codex 지적, 직렬화 가능한 결과라 기각).
+- 영향과 후속 작업:
+  - 배포 전 issue-14.sql 4단계 적용, 관리자 계정은 DB에서 user_role='ADMIN' 지정.
+  - F5: Spring Security 7.0.3·Tomcat 11.0.18 인가 우회 계열 CVE — 새 관리자 보호가 의존하므로 #24를 우선 처리.
+  - F2 minor: 신고 목록·최신순 추천 EXPLAIN을 실DB에서 확인(사후 조회 4·5).
+  - 웹: CSRF 실패 403 본문 code로 재시도 분기 가능(웹 #6 nit 해소 재료).
+- waive(사용자 승인, #14 범위): dependency-scan(#24), secrets-scan(오탐).
+- 관련 task_id와 증거 경로: `issue14-admin` — `docs/agent-context/evidence/issue14-admin/` (HIGH, 재시도 1회, Codex cross-review 5건 중 3 확인·2 기각, db-review passed, user-approval approved, GATE: PASSED)
+
 ## 2026-12-11 — 이슈 #14 3단계: 추천 장소 목록과 추천 전략 구조 (issue14-recommend)
 
 - 배경: 이슈 #14 "장소 추천" 항목. 비기능 요구 — 추천 방식이 AI 등으로 바뀌어도 장소 등록·조회·지도 탐색에 영향이 적어야 함.
