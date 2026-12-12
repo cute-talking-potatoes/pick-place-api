@@ -104,7 +104,7 @@
   - 사진 순서 변경 API는 아직 없다.
   - 일반 파일 삭제 `FileService.delete`는 락 없이 커밋 전에 디스크를 지운다(#17, 별도 이슈).
   - 같은 사진을 동시에 삭제하는 경우는 MySQL에서 검증하지 않았다(H2만).
-- 관련 task_id와 증거 경로: `place-photo-manage` — `docs/agent-context/evidence/place-photo-manage/`
+- 관련 task_id와 증거 경로: `place-photo-manage` — `docs/agent-context/evidence/place-photo-manage/`(증거 폴더는 2026-12-12 정리로 삭제, 결과는 이 기록과 PR #17 참고)
   - HIGH, 재시도 없이 GATE PASSED, 테스트 148건
   - dependency-scan·sast는 사용자 승인으로 waive했다(의존성 변경 없음, 도구 없음).
 
@@ -121,7 +121,7 @@
   - 공개 범위(Q4)를 도입할 때 상세 조회와 지도 조회에 같은 필터를 적용해야 한다. 그러지 않으면 IDOR가 된다.
   - 경로 변수 타입 불일치(`/api/place/abc`)는 공통 에러 형식이 아니다(GlobalExceptionHandler 후속 과제).
   - 사진 정렬 테스트가 약하다(minor).
-- 관련 task_id와 증거 경로: `place-detail-api` — `docs/agent-context/evidence/place-detail-api/`
+- 관련 task_id와 증거 경로: `place-detail-api` — `docs/agent-context/evidence/place-detail-api/`(증거 폴더는 2026-12-12 정리로 삭제, 결과는 이 기록과 PR #17 참고)
   - MEDIUM, GATE PASSED, 테스트 128건
   - api-contract-tests는 MockMvc 컨트롤러 테스트로 기록했다.
   - dependency-scan은 사용자 승인으로 waive했다(의존성 변경 없음, 도구 없음).
@@ -146,7 +146,7 @@
     - H2와 InnoDB는 동작이 다르다. MySQL Testcontainers는 후속 과제다.
     - Bookmark·Photo·PlaceReview가 장소를 참조하면 삭제가 실패할 수 있다.
     - polyglot 이미지를 막지 못한다.
-- 관련 task_id와 증거 경로: `place-file-hardening` — `docs/agent-context/evidence/place-file-hardening/`
+- 관련 task_id와 증거 경로: `place-file-hardening` — `docs/agent-context/evidence/place-file-hardening/`(증거 폴더는 2026-12-12 정리로 삭제, 결과는 이 기록과 PR #17 참고)
   - HIGH, 재시도 1회
   - 1회차: FAILED. concurrency-review가 failed였고 important 2건(동시성, 실DB 미검증)이 나왔다.
   - 2회차: GATE PASSED. 테스트 116건이다.
@@ -158,7 +158,7 @@
 - 결정(사용자 승인): `PlacePageController`·`static/test/place.html` 삭제, 미추적 `templates/file-test.html` 삭제, `FileController`의 주석 처리 테스트 코드와 `SecurityConfig`의 `/test/place` 허용은 커밋 상태로 되돌림, `/files/` 업로드 디렉토리를 `.gitignore`에 추가(디스크 파일은 유지).
 - 고려한 대안: 프론트 연동 전까지 테스트 페이지 유지(사용자가 삭제 선택).
 - 영향과 후속 작업: 지도 수동 테스트 페이지가 없어진다. 샌드박스에서 시작된 Gradle 데몬이 `.gradle` 잠금 파일 쓰기를 막아 검사가 환경 문제로 실패했고, `--no-daemon`으로 다시 실행해 통과했다.
-- 관련 task_id와 증거 경로: `issue14-cleanup` — `docs/agent-context/evidence/issue14-cleanup/` (LOW, unit-tests·lint·build passed, GATE: PASSED)
+- 관련 task_id와 증거 경로: `issue14-cleanup` — `docs/agent-context/evidence/issue14-cleanup/`(증거 폴더는 2026-12-12 정리로 삭제, 결과는 이 기록과 PR #17 참고) (LOW, unit-tests·lint·build passed, GATE: PASSED)
 
 ## 2026-11-03 — devhub를 hub 최신(e307d5f)으로 업데이트
 
@@ -182,7 +182,7 @@
 - 결정: 사람용 문서는 `docs/project/`(01~08)에 두고, 에이전트 운영 기록은 이 디렉토리에 유지한다. 코드는 수정하지 않았다(문서만 작성, LOW·직접 처리).
 - 고려한 대안: Claude Docs 등 외부 문서 — 사용자가 저장소 `docs/` 하위를 지정해 채택하지 않음.
 - 영향과 후속 작업: 발견한 이슈는 `docs/project/06-known-issues-and-todos.md`, 미결 질문은 `07-open-questions.md`. 린트 도구 부재로 모든 작업의 게이트가 `lint` UNVERIFIED가 됨(Q20).
-- 관련 task_id와 증거 경로: `devhub-smoke-baseline` — `docs/agent-context/evidence/devhub-smoke-baseline/` (unit-tests 72/72 passed, build passed, GATE: UNVERIFIED — lint missing, waive 안 함)
+- 관련 task_id와 증거 경로: `devhub-smoke-baseline` — `docs/agent-context/evidence/devhub-smoke-baseline/`(증거 폴더는 2026-12-12 정리로 삭제, 결과는 이 기록과 PR #17 참고) (unit-tests 72/72 passed, build passed, GATE: UNVERIFIED — lint missing, waive 안 함)
 
 ## YYYY-MM-DD — <결정 제목>
 
