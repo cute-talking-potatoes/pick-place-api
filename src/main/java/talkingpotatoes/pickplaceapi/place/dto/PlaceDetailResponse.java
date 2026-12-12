@@ -27,11 +27,17 @@ public record PlaceDetailResponse(
         Double plLat, // 위도
         Double plLng, // 경도
         List<PlacePhotoResponse> photos, // 등록 사진 (photoFileSrl 오름차순)
+        List<String> tags, // 태그 (정렬)
         LocalDateTime createdAt, // 등록일시
         LocalDateTime updatedAt, // 수정일시
-        boolean isOwner // 현재 로그인 사용자가 작성자인지 여부
+        boolean isOwner, // 현재 로그인 사용자가 작성자인지 여부
+        long likeCount, // 좋아요 수
+        boolean liked, // 현재 로그인 사용자가 좋아요했는지
+        boolean bookmarked // 현재 로그인 사용자가 북마크했는지
 ) {
-    public PlaceDetailResponse(Place place, List<PhotoFile> photoFiles, boolean isOwner) {
+    /** 장소·사진과 현재 사용자 기준 반응 상태로 상세 응답을 만든다. */
+    public PlaceDetailResponse(Place place, List<PhotoFile> photoFiles, boolean isOwner,
+            long likeCount, boolean liked, boolean bookmarked) {
         this(
                 place.getPlSrl(),
                 place.getPlNm(),
@@ -44,9 +50,13 @@ public record PlaceDetailResponse(
                 photoFiles.stream()
                         .map(PlacePhotoResponse::new)
                         .toList(),
+                PlaceMarkerResponse.sortedTagsOf(place),
                 place.getCreatedAt(),
                 place.getUpdatedAt(),
-                isOwner
+                isOwner,
+                likeCount,
+                liked,
+                bookmarked
         );
     }
 }

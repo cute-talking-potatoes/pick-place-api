@@ -2,6 +2,70 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-12 — 이슈 #14 4단계: 관리자 신고 검토·장소 숨김·정책 위반 삭제 (issue14-admin)
+
+- 배경: 이슈 #14 "관리자 기능" 항목과 "삭제·숨김 장소는 일반 사용자에게 노출되지 않아야 함" 비기능 요구.
+- 결정:
+  - 인가: `/api/admin/**` hasRole("ADMIN")(세션 필터가 DB 역할로 ROLE_* 부여), 권한 부족·CSRF 실패 403을 JsonAccessDeniedHandler로 공통 형식(ERR_AUTH_ACCESS_DENIED / ERR_AUTH_INVALID_CSRF).
+  - 숨김·삭제는 tb_place.pl_sts(ACTIVE/HIDDEN/DELETED) 논리 삭제(사용자 선택: "상태 컬럼(논리 삭제)"). 비ACTIVE는 지도·추천·내 북마크 제외, 상세·반응·신고·작성자 수정·삭제 404(작성자 포함).
+  - 신고 검토: 목록(상태별 최신순 페이지)·상세·처리(PENDING에서만), 숨김·삭제 시 해당 장소 PENDING 신고 자동 RESOLVED(사용자 선택: "목록·상세·처리"). 신고 접수 Location은 /api/admin/reports/{id}.
+  - 락 순서는 모든 경로에서 장소 → 신고(숨김·삭제: 장소 쓰기 락, 신고 처리: 장소 공유 락 → 신고 쓰기 락)로 InnoDB 교착 방지.
+- 고려한 대안: 관리자 삭제를 물리 삭제(신고 기록 소실로 기각), 장소별 신고 묶음 검토(사용자 기각), 추천 후보 상태 최신 재확인(Codex 지적, RR 일관 스냅샷이라 기각), 북마크 해제 공유 락(Codex 지적, 직렬화 가능한 결과라 기각).
+- 영향과 후속 작업:
+  - 배포 전 issue-14.sql 4단계 적용, 관리자 계정은 DB에서 user_role='ADMIN' 지정.
+  - F5: Spring Security 7.0.3·Tomcat 11.0.18 인가 우회 계열 CVE — 새 관리자 보호가 의존하므로 #24를 우선 처리.
+  - F2 minor: 신고 목록·최신순 추천 EXPLAIN을 실DB에서 확인(사후 조회 4·5).
+  - 웹: CSRF 실패 403 본문 code로 재시도 분기 가능(웹 #6 nit 해소 재료).
+- waive(사용자 승인, #14 범위): dependency-scan(#24), secrets-scan(오탐).
+- 관련 task_id와 증거 경로: `issue14-admin` — `docs/agent-context/evidence/issue14-admin/` (HIGH, 재시도 1회, Codex cross-review 5건 중 3 확인·2 기각, db-review passed, user-approval approved, GATE: PASSED)
+
+## 2026-12-11 — 이슈 #14 3단계: 추천 장소 목록과 추천 전략 구조 (issue14-recommend)
+
+- 배경: 이슈 #14 "장소 추천" 항목. 비기능 요구 — 추천 방식이 AI 등으로 바뀌어도 장소 등록·조회·지도 탐색에 영향이 적어야 함.
+- 결정:
+  - `GET /api/places/recommendations?sort=LATEST|POPULAR|DISTANCE|TAGS&size=&lat=&lng=&tags=`, 응답 `data {appliedSort, places[]}`(마커 필드 + distanceKm·matchedTagCount, 미해당은 null).
+  - 구조: `PlaceRecommendationStrategy` 인터페이스 + 방식별 Spring 빈 + EnumMap(누락·중복 시 기동 실패), 추천 전용 리포지토리, 순위 조회 → IN 로딩 → 기존 PlaceMarkerAssembler 2단계. 새 방식은 enum 값 + 빈 하나로 확장.
+  - TAGS 기준: 요청 tags → 회원 온보딩 취향(PlaceTags 규칙 정규화) → 없으면 POPULAR 대체(사용자 선택: "내 취향 기반").
+  - DISTANCE 기준: 요청 lat·lng → 회원 프로필 출발지 → 없으면 400(사용자 선택: "요청 좌표, 없으면 내 출발지"). DB에서 하버사인 중간값 정렬, km는 Java.
+  - LATEST는 plSrl 내림차순(인덱스, 동률 없음), 모든 동률은 최신순.
+- 고려한 대안: 서비스 내 switch 분기(확장 시 기존 코드 수정 필요해 기각), 후보 반경 축소 후 앱 계산(반경 추정·재조회 필요해 기각), createdAt 최신순(Codex 지적, 확인자 2명이 계약 허용·동등 역전으로 기각), 미해당 근거 필드 키 제거(Codex 지적, 계약 허용으로 기각).
+- 영향과 후속 작업: 웹은 `data.places`를 읽어야 한다. 스키마 변경 없음. minor — 추천 쿼리 전체 스캔(규모 증가 시 bounding box·(pl_lat, pl_lng) 인덱스·좋아요 수 비정규화), MySQL 실행 미검증.
+- waive(사용자 승인, #14 범위): dependency-scan(#24), secrets-scan(docs/project·evidence 오탐).
+- 관련 task_id와 증거 경로: `issue14-recommend` — `docs/agent-context/evidence/issue14-recommend/` (HIGH, 재시도 0회, Codex cross-review 3건 모두 기각, user-approval approved, GATE: PASSED)
+
+## 2026-12-11 — 이슈 #14 2단계: 장소 좋아요·북마크·신고 (issue14-reactions)
+
+- 배경: 이슈 #14 "사용자 반응" 항목(좋아요, 북마크, 신고).
+- 결정:
+  - 좋아요 PUT/DELETE `/api/places/{plSrl}/like`(멱등, {liked, likeCount}), 북마크 PUT/DELETE `/bookmark`(멱등, 메모·평가 미사용) + `GET /api/users/me/bookmarks`(사용자 선택: "추가·해제·내 목록").
+  - 신고 POST `/reports` {reason enum 이름 문자열, detail ≤500 코드 포인트}, 1인 1회 409, 본인 장소 403(사용자 선택: "사유 선택 + 상세, 1인 1회").
+  - 장소 삭제: 좋아요·처리된 신고는 함께 삭제, PENDING 신고는 409 ERR_PLACE_HAS_PENDING_REPORTS(사용자 선택: "좋아요는 같이 삭제, 신고는 거부"). 북마크 등 참조 409가 먼저 검사된다.
+  - 동시성: 반응 추가 시 장소 PESSIMISTIC_READ(MySQL for share), 제약 위반 시 새 트랜잭션에서 재판단 + 1회 재시도. 좋아요 취소는 잠금 읽기 → DELETE → 집계 순서로 RR 스냅샷이 삭제 뒤 생성.
+  - 상세 응답 likeCount/liked/bookmarked, 지도 마커 likeCount(집계 1회).
+- 고려한 대안: 좋아요·신고 모두 함께 삭제 또는 모두 409(사용자 기각), FK 위반을 404로만 변환(락 없이는 경합 시 500 가능해 공유 락 채택), 전역 Jackson으로 enum 숫자 차단(다른 API 영향으로 DTO 전용 역직렬화 채택).
+- 영향과 후속 작업:
+  - 배포 전 issue-14.sql 2단계 적용(북마크 중복·NULL·FK 규칙 사전 조회).
+  - minor 남음: F15 좋아요 취소 회원 서브쿼리 락 범위(userSrl 사용 권장), F7 InnoDB 데드락·락 타임아웃 500, F3 rate limit 없음, F8 신고 Location의 GET 없음(관리자 단계).
+  - 동시성은 H2로만 검증. MySQL Testcontainers 도입이 후속 과제.
+- waive(사용자 승인, #14 범위): dependency-scan(#24), secrets-scan(docs/project·evidence 오탐).
+- 관련 task_id와 증거 경로: `issue14-reactions` — `docs/agent-context/evidence/issue14-reactions/` (HIGH, 재시도 1회, Codex cross-review 6건 중 5 확인·1 기각, db-review passed, user-approval approved, GATE: PASSED)
+
+## 2026-12-10 — 이슈 #14 1단계: 장소 태그 저장과 지도 검색어·태그 필터 (issue14-tags-search)
+
+- 배경: 이슈 #14의 "장소 등록 시 태그 저장", "검색어 또는 태그로 필터링" 항목. 사용자가 #14 전 범위를 단계별 커밋으로 진행하기로 했다(태그·검색 → 좋아요·북마크·신고 → 추천 → 관리자).
+- 결정:
+  - 태그는 자유 태그 조인 테이블 tb_place_tag(@ElementCollection)로 저장(사용자 선택: "자유 태그 조인 테이블"). Prefer 참조는 그대로 둔다.
+  - 규칙: strip, 영문 A~Z만 소문자, 빈 값·중복 제거, 각 1~20자, 최대 10개, 쉼표 금지(400 ERR_PLACE_INVALID_TAG). PATCH는 null=유지, []=삭제, 값=교체.
+  - 지도 조회 keyword(plNm·plDesc LIKE, '!' 이스케이프, 1~50자, 공백만이면 무시)와 tags(OR, 반복 또는 쉼표 구분). 마커·상세 응답에 정렬된 tags.
+  - 운영 스키마는 docs/database/issue-14.sql을 사람이 먼저 적용한다.
+- 고려한 대안: Prefer를 태그 마스터로 쓰는 다대다(정해진 태그만 가능해 기각), 쉼표 태그를 MultiValueMap으로 보존(쉼표 금지가 더 단순해 기각), 공백 keyword 400(Codex 지적, 확인자 2명이 의도된 동작으로 기각).
+- 영향과 후속 작업:
+  - 배포 전 issue-14.sql 적용 필요(운영 `sql_require_primary_key` 확인).
+  - minor F1: 앞 와일드카드 LIKE는 인덱스를 못 쓴다. 실DB `SHOW INDEX FROM tb_place`·`EXPLAIN` 확인 후 (pl_lat, pl_lng) 인덱스 검토.
+  - 위험 경로의 `**/domain/**`이 설명 문장 안에 있어 glob으로 읽히지 않는다(바닥 LOW로 판정됨). project-context.md 위험 경로 정리 제안.
+- waive(사용자 승인, #14 남은 단계까지 같은 원인이면 적용): dependency-scan(#24 기존 취약점), secrets-scan(커밋 안 된 docs/project/·evidence 오탐).
+- 관련 task_id와 증거 경로: `issue14-tags-search` — `docs/agent-context/evidence/issue14-tags-search/` (HIGH, 재시도 1회, Codex cross-review, db-review passed, user-approval approved, GATE: PASSED)
+
 ## 2026-12-10 — 이슈 #18: RESTful 경로·JSON camelCase 통일 (issue18-rest-api-v2)
 
 - 배경: 웹 연동 전에 API 형식을 한 규칙으로 정리(이슈 #18). 단수형 경로, 조회용 POST, 인증 DTO만 snake_case, 리소스 없음이 400인 상태였다.

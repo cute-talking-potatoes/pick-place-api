@@ -1,0 +1,103 @@
+{
+  "checks": {
+    "api-contract-tests": {
+      "command": "bash -o pipefail -c ./gradlew --no-daemon test --rerun --tests 'talkingpotatoes.pickplaceapi.place.controller.*'",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "api-contract-tests.20261211T135518Z-631e1f.log",
+      "log_sha256": "ba7a9c486cb322f25189430ad4c5b74e07f087b25acb5512532ced7da6c44b16",
+      "recorded_at": "2026-12-11T13:55:18+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "build": {
+      "command": "./gradlew --no-daemon build -x test",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "build.20261211T135535Z-19f4d7.log",
+      "log_sha256": "b4a9b744a95718a7c3dd875f9fb905f344d8efc15a97a117a155dedffdc9460a",
+      "recorded_at": "2026-12-11T13:55:35+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "concurrency-review": {
+      "exit_code": 0,
+      "kind": "manual",
+      "log": "concurrency-review.20261211T135653Z-e72dd1.log",
+      "log_sha256": "cbe85e0d2e127fa9a0b8e3269614ca99a645237a2ecaf6a68aaf5d162447dbe4",
+      "recorded_at": "2026-12-11T13:56:53+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "dependency-scan": {
+      "command": "bash -o pipefail -c ./gradlew --no-daemon bootJar -q --console=plain && trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-version-check . && trivy rootfs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-version-check build/libs/pick-place-api-0.0.1-SNAPSHOT.jar",
+      "exit_code": 1,
+      "kind": "command",
+      "log": "dependency-scan.20261211T135400Z-ab576d.log",
+      "log_sha256": "0de63816b3577f7318d19389b496b28cf980a7b50349ed3a767ce034498d7310",
+      "recorded_at": "2026-12-11T13:54:00+00:00",
+      "status": "failed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "injection-review": {
+      "exit_code": 0,
+      "kind": "manual",
+      "log": "injection-review.20261211T135457Z-ce6052.log",
+      "log_sha256": "afbf0f7361da61686b785474d319f47463c30a8e47d7405d8487407f1a27bfb6",
+      "recorded_at": "2026-12-11T13:54:57+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "integration-tests": {
+      "command": "bash -o pipefail -c ./gradlew --no-daemon test --rerun --tests '*IntegrationTest'",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "integration-tests.20261211T135512Z-1764b9.log",
+      "log_sha256": "00ec0f32e7413c28ee6429ee845388f3c03231db01e657f5bee841899c091545",
+      "recorded_at": "2026-12-11T13:55:12+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "lint": {
+      "command": "./gradlew --no-daemon checkstyleMain checkstyleTest --rerun-tasks",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "lint.20261211T135532Z-87aea7.log",
+      "log_sha256": "0b08ab316dde756b8e98475ea0828e4bbcf822032f038b8338d3f95d7c1ca771",
+      "recorded_at": "2026-12-11T13:55:32+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "sast": {
+      "command": "bash -o pipefail -c files=$(git diff --name-only --diff-filter=ACM 34a58c02c15e47d85bcda60a2e9a4927c036da39 -- src docs/database) || exit 3; files=\"$files $(git ls-files --others --exclude-standard -- src docs/database)\"; [ -z \"${files// }\" ] && { echo \"no changed files\"; exit 0; }; semgrep scan --config p/default --error --metrics=off $files",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "sast.20261211T135410Z-d6e4b6.log",
+      "log_sha256": "316707e4ed3851eebade7934f0950bb46e555e7942fed25264fde1b5f590593e",
+      "recorded_at": "2026-12-11T13:54:10+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "secrets-scan": {
+      "command": "python3 .claude/skills/quality-gate/scripts/scrub_secrets.py --check-git 34a58c02c15e47d85bcda60a2e9a4927c036da39",
+      "exit_code": 1,
+      "kind": "command",
+      "log": "secrets-scan.20261211T135410Z-c1a30d.log",
+      "log_sha256": "1663c3d9860a082ed96d2592b5ec4e50faac9bba74da5cdc6fc9238605cbf343",
+      "recorded_at": "2026-12-11T13:54:10+00:00",
+      "status": "failed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    },
+    "unit-tests": {
+      "command": "bash -o pipefail -c ./gradlew --no-daemon test --rerun --tests 'talkingpotatoes.pickplaceapi.place.*' --tests 'talkingpotatoes.pickplaceapi.file.*' --tests 'talkingpotatoes.pickplaceapi.global.*' --tests 'talkingpotatoes.pickplaceapi.user.*'",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "unit-tests.20261211T135448Z-00e553.log",
+      "log_sha256": "d7194732be14c1e978c9710ed4f8056945b28504f090da80806b66feecc960f1",
+      "recorded_at": "2026-12-11T13:54:48+00:00",
+      "status": "passed",
+      "worktree": "e23d19bef4caeca3cd4e1789fdbd1f40337c0deff11db57bccb5cbe6ee09dedc"
+    }
+  },
+  "task_id": "issue14-recommend"
+}

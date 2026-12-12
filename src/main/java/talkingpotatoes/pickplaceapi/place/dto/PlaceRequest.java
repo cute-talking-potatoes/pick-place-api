@@ -1,5 +1,7 @@
 package talkingpotatoes.pickplaceapi.place.dto;
 
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,4 +23,11 @@ public class PlaceRequest {
     private String plCd; // 위치 우편번호
     private Double plLat; // 위도
     private Double plLng; // 경도
+    private List<String> tags; // 태그 (등록: null이면 없음 / 수정: null이면 변경 없음, []이면 전부 삭제)
+
+    /** 태그 없이 장소 정보만 담는 요청을 만든다. (태그 도입 전 호출부 호환) */
+    public PlaceRequest(String plNm, String plDesc, String plAddr1, String plAddr2, String plCd,
+            Double plLat, Double plLng) {
+        this(plNm, plDesc, plAddr1, plAddr2, plCd, plLat, plLng, null);
+    }
 }

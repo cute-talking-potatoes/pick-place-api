@@ -79,6 +79,7 @@ import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({
     PlaceService.class,
+    PlaceMarkerAssembler.class,
     FileService.class,
     FileMetadataService.class,
     LocalFileStorageService.class,
