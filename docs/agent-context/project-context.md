@@ -41,9 +41,11 @@
 
 ## 위험 경로
 
-위험도 HIGH로 다룰 경로를 적는다.
+위험도 HIGH로 다룰 경로를 적는다. glob은 프로젝트 폴더 기준 전체 경로다(`risk_tier.py`가 `- <이름>: <경로>` 줄만 읽는다).
 
-- 인증·인가: `global/config/SecurityConfig.java`, `global/security/**`, `user/**`
-- 결제·정산: 없음
-- 마이그레이션: 없음(JPA 엔티티 변경 `**/domain/**`은 스키마에 영향)
-- 기타: 파일 업로드 `file/**`
+- 인증·인가: `src/main/java/talkingpotatoes/pickplaceapi/global/config/SecurityConfig.java`, `src/main/java/talkingpotatoes/pickplaceapi/global/security/**`, `src/main/java/talkingpotatoes/pickplaceapi/user/**`
+- 스키마(JPA 엔티티, ddl-auto none): `src/main/java/talkingpotatoes/pickplaceapi/**/domain/entity/**`, `src/main/java/talkingpotatoes/pickplaceapi/global/domain/**`
+- 수동 마이그레이션 SQL: `docs/database/**`
+- 파일 업로드: `src/main/java/talkingpotatoes/pickplaceapi/file/**`
+
+결제·정산과 마이그레이션 도구(Flyway 등)는 없다. DB 변경은 `docs/database/*.sql`을 사람이 직접 적용한다.
