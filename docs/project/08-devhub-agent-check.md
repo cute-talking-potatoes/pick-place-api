@@ -98,6 +98,8 @@ HIGH 작업은 1회차에 `cross-model-review` Skill의 `cross_review.py`로 **�
 | `place-file-hardening` | PR #17 | HIGH | 1 | – | PASSED (116 테스트) | api-contract-tests, dependency-scan, sast |
 | `place-detail-api` | PR #17 | MEDIUM | – | – | PASSED (128) | dependency-scan |
 | `place-photo-manage` | PR #17 | HIGH | 0 | – | PASSED (148) | dependency-scan, sast |
+
+> 위 5개(devhub-smoke-baseline ~ place-photo-manage)는 작업 기준점 기록 방식이 생기기 전에 끝난 작업이라 `devhub progress`가 완료를 판정하지 못했다. 2026-12-12에 증거 폴더를 삭제해 목록에서 정리했다. 결과는 decisions.md와 PR #17에 남아 있다.
 | `pr17-review-fixes` | PR #17 | MEDIUM | – | – | PASSED | – |
 | `issue18-rest-api-v2` | #18 / PR #25 | HIGH | 1 | 지적 2건 확인·수정 | PASSED (194) | dependency-scan(#24), secrets-scan(오탐) |
 | `issue14-tags-search` | #14 / PR #26 | HIGH | 1 | 있음(공백 keyword 지적 기각) | PASSED, db-review passed | dependency-scan, secrets-scan |
