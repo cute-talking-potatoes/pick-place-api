@@ -55,7 +55,7 @@ class PlaceDiscoveryControllerTest {
                 7L, "한강", "촬영 장소", "서울 영등포구", null, null, 37.5, 127.0,
                 "/api/place/photos/11"
         );
-        given(placeService.findPlaceList("한강", "서울", "NAME", 1, 10))
+        given(placeService.findPlaceList("한강", "서울", null, null, null, "NAME", 1, 10))
                 .willReturn(new PlaceListResponse(List.of(item), 1, 10, 12, 2, false));
 
         mockMvc.perform(get("/api/places/search")
@@ -67,6 +67,20 @@ class PlaceDiscoveryControllerTest {
                 .andExpect(jsonPath("$.data.items[0].coverImageUrl").value("/api/place/photos/11"))
                 .andExpect(jsonPath("$.data.totalElements").value(12))
                 .andExpect(jsonPath("$.data.hasNext").value(false));
+    }
+
+    @Test
+    void 태그_필터의_반복값과_쉼표를_원문그대로_전달한다() throws Exception {
+        given(placeService.findPlaceList(null, null, List.of("산,바다", "자연"), List.of("노을"), null,
+                "NEWEST", 0, 20)).willReturn(new PlaceListResponse(List.of(), 0, 20, 0, 0, false));
+
+        mockMvc.perform(get("/api/places/search")
+                        .param("background", "산,바다", "자연")
+                        .param("timeSlot", "노을")
+                        .with(login()))
+                .andExpect(status().isOk());
+        then(placeService).should().findPlaceList(null, null, List.of("산,바다", "자연"), List.of("노을"), null,
+                "NEWEST", 0, 20);
     }
 
     @Test

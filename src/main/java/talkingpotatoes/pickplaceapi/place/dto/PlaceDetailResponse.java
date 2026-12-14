@@ -27,10 +27,19 @@ public record PlaceDetailResponse(
         Double plLat, // 위도
         Double plLng, // 경도
         List<PlacePhotoResponse> photos, // 등록 사진 (photoFileSrl 오름차순)
+        List<PlaceTagResponse> tags, // 배경·시간대·스타일 태그
         LocalDateTime createdAt, // 등록일시
         LocalDateTime updatedAt, // 수정일시
         boolean isOwner // 현재 로그인 사용자가 작성자인지 여부
 ) {
+    public PlaceDetailResponse(Long plSrl, String plNm, String plDesc, String plAddr1,
+                               String plAddr2, String plCd, Double plLat, Double plLng,
+                               List<PlacePhotoResponse> photos, LocalDateTime createdAt,
+                               LocalDateTime updatedAt, boolean isOwner) {
+        this(plSrl, plNm, plDesc, plAddr1, plAddr2, plCd, plLat, plLng,
+                photos, List.of(), createdAt, updatedAt, isOwner);
+    }
+
     public PlaceDetailResponse(Place place, List<PhotoFile> photoFiles, boolean isOwner) {
         this(
                 place.getPlSrl(),
@@ -44,6 +53,7 @@ public record PlaceDetailResponse(
                 photoFiles.stream()
                         .map(PlacePhotoResponse::new)
                         .toList(),
+                PlaceTagResponse.fromPlace(place),
                 place.getCreatedAt(),
                 place.getUpdatedAt(),
                 isOwner

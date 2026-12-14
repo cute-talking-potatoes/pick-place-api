@@ -3,6 +3,7 @@ package talkingpotatoes.pickplaceapi.place.controller;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.BDDMockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -17,6 +18,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -39,7 +41,9 @@ import talkingpotatoes.pickplaceapi.global.security.SpringSecurityAuditorAware;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse.PlacePhotoResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
 import talkingpotatoes.pickplaceapi.place.service.PlaceService;
+import talkingpotatoes.pickplaceapi.user.domain.PreferenceCategory;
 import talkingpotatoes.pickplaceapi.user.domain.UserRole;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
 
@@ -157,6 +161,36 @@ class PlaceControllerTest {
                 .andExpect(jsonPath("$.code").doesNotExist())
                 .andExpect(jsonPath("$.data.plSrl").value(10))
                 .andExpect(jsonPath("$.data.pl_srl").doesNotExist());
+    }
+
+    @Test
+    void 장소_등록과_수정의_JSON_태그를_서비스에_전달한다() throws Exception {
+        given(placeService.createPlace(any(), any())).willReturn(new PlaceCreateResponse(10L));
+        MockMultipartFile createPart = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE,
+                """
+                {"plNm":"한강","plAddr1":"서울","plLat":37.5,"plLng":127.0,
+                 "tags":[{"category":"BACKGROUND","value":"자연"}]}
+                """.getBytes(StandardCharsets.UTF_8));
+
+        mockMvc.perform(multipart("/api/place").file(createPart).with(loginAs(WRITER_ID)).with(csrf()))
+                .andExpect(status().isOk());
+        ArgumentCaptor<PlaceRequest> createRequest = ArgumentCaptor.forClass(PlaceRequest.class);
+        then(placeService).should().createPlace(createRequest.capture(), isNull());
+        assertEquals(PreferenceCategory.BACKGROUND, createRequest.getValue().getTags().get(0).category());
+        assertEquals("자연", createRequest.getValue().getTags().get(0).value());
+
+        MockMultipartFile updatePart = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE,
+                "{\"tags\":[]}".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/place/{plSrl}", 10L).file(updatePart)
+                        .with(request -> {
+                            request.setMethod("PATCH");
+                            return request;
+                        })
+                        .with(loginAs(WRITER_ID)).with(csrf()))
+                .andExpect(status().isOk());
+        ArgumentCaptor<PlaceRequest> updateRequest = ArgumentCaptor.forClass(PlaceRequest.class);
+        then(placeService).should().updatePlace(eq(10L), updateRequest.capture(), isNull());
+        assertEquals(List.of(), updateRequest.getValue().getTags());
     }
 
     @Test

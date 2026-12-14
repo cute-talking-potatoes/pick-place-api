@@ -1,5 +1,7 @@
 package talkingpotatoes.pickplaceapi.place.dto;
 
+import java.util.List;
+
 import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse.PlacePhotoResponse;
@@ -14,8 +16,15 @@ public record PlaceListItemResponse(
         String plCd,
         Double plLat,
         Double plLng,
-        String coverImageUrl
+        String coverImageUrl,
+        List<PlaceTagResponse> tags
 ) {
+    public PlaceListItemResponse(Long plSrl, String plNm, String plDesc, String plAddr1,
+                                 String plAddr2, String plCd, Double plLat, Double plLng,
+                                 String coverImageUrl) {
+        this(plSrl, plNm, plDesc, plAddr1, plAddr2, plCd, plLat, plLng, coverImageUrl, List.of());
+    }
+
     public PlaceListItemResponse(Place place, PhotoFile coverPhoto) {
         this(
                 place.getPlSrl(),
@@ -26,7 +35,8 @@ public record PlaceListItemResponse(
                 place.getPlCd(),
                 place.getPlLat(),
                 place.getPlLng(),
-                coverPhoto == null ? null : new PlacePhotoResponse(coverPhoto).imageUrl()
+                coverPhoto == null ? null : new PlacePhotoResponse(coverPhoto).imageUrl(),
+                PlaceTagResponse.fromPlace(place)
         );
     }
 }

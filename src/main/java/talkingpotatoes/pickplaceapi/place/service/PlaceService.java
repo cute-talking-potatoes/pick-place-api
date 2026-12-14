@@ -20,7 +20,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
 import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
@@ -29,6 +34,7 @@ import talkingpotatoes.pickplaceapi.file.service.FileService;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
+import talkingpotatoes.pickplaceapi.place.domain.entity.PlaceTag;
 import talkingpotatoes.pickplaceapi.place.dto.MapBound;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
@@ -37,6 +43,7 @@ import talkingpotatoes.pickplaceapi.place.dto.PlaceListResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
+import talkingpotatoes.pickplaceapi.user.domain.PreferenceCategory;
 
 /**
  * 장소 서비스
@@ -137,12 +144,21 @@ public class PlaceService {
      */
     @Transactional(readOnly = true)
     public PlaceListResponse findPlaceList(String keyword, String region, String sort, int page, int size) {
+        return findPlaceList(keyword, region, null, null, null, sort, page, size);
+    }
+
+    /** 카테고리 안에서는 OR, 다른 카테고리 사이에서는 AND로 태그를 필터링한다. */
+    @Transactional(readOnly = true)
+    public PlaceListResponse findPlaceList(String keyword, String region, List<String> background,
+                                           List<String> timeSlot, List<String> style,
+                                           String sort, int page, int size) {
         if (page < 0 || size < 1 || size > 50 || (long) page * size >= Integer.MAX_VALUE) {
             throw new IllegalArgumentException("page는 0 이상, size는 1~50으로 입력해 주세요.");
         }
 
         Page<Place> places = placeRepository.findAll(
-                listFilter(searchPattern(keyword), searchPattern(region)),
+                listFilter(searchPattern(keyword), searchPattern(region), normalizeTagValues(background),
+                        normalizeTagValues(timeSlot), normalizeTagValues(style)),
                 PageRequest.of(page, size, listSort(sort))
         );
         Map<Long, PhotoFile> coverPhotos = findCoverPhotosByPlace(places.getContent());
@@ -210,7 +226,8 @@ public class PlaceService {
         return coverPhotos;
     }
 
-    private Specification<Place> listFilter(String keywordPattern, String regionPattern) {
+    private Specification<Place> listFilter(String keywordPattern, String regionPattern,
+                                            List<String> background, List<String> timeSlot, List<String> style) {
         return (root, query, builder) -> {
             List<Predicate> conditions = new ArrayList<>();
             if (keywordPattern != null) {
@@ -224,8 +241,38 @@ public class PlaceService {
             if (regionPattern != null) {
                 conditions.add(builder.like(builder.lower(root.get("plAddr1")), regionPattern, '!'));
             }
+            if (!background.isEmpty()) {
+                conditions.add(hasTag(root, query, builder, PreferenceCategory.BACKGROUND, background));
+            }
+            if (!timeSlot.isEmpty()) {
+                conditions.add(hasTag(root, query, builder, PreferenceCategory.TIME_SLOT, timeSlot));
+            }
+            if (!style.isEmpty()) {
+                conditions.add(hasTag(root, query, builder, PreferenceCategory.STYLE, style));
+            }
             return builder.and(conditions.toArray(Predicate[]::new));
         };
+    }
+
+    private Predicate hasTag(Root<Place> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+                             PreferenceCategory category, List<String> values) {
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<Place> correlated = subquery.correlate(root);
+        Join<Place, PlaceTag> tag = correlated.join("tags");
+        subquery.select(builder.literal(1L)).where(
+                builder.equal(tag.get("category"), category), tag.get("value").in(values));
+        return builder.exists(subquery);
+    }
+
+    private List<String> normalizeTagValues(List<String> values) {
+        if (values == null) {
+            return List.of();
+        }
+        if (values.size() > 40 || values.stream().anyMatch(value -> value == null
+                || value.isBlank() || value.trim().length() > 40)) {
+            throw new IllegalArgumentException("태그 필터는 분류당 최대 40개, 각 40자 이하로 입력해 주세요.");
+        }
+        return values.stream().map(String::trim).distinct().toList();
     }
 
     private String searchPattern(String value) {

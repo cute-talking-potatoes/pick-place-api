@@ -34,7 +34,9 @@ import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceListResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceTagRequest;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
+import talkingpotatoes.pickplaceapi.user.domain.PreferenceCategory;
 import talkingpotatoes.pickplaceapi.user.domain.UserRole;
 import talkingpotatoes.pickplaceapi.user.domain.entity.User;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
@@ -153,6 +155,30 @@ class PlaceListIntegrationTest {
                 () -> placeService.findPlaceList(null, "가".repeat(51), "NEWEST", 0, 20));
         assertEquals(0, placeService.findPlaceList("  " + "a".repeat(50) + "  ", null,
                 "NEWEST", 0, 20).totalElements());
+    }
+
+    @Test
+    void 태그는_같은_분류에서_OR_다른_분류에서_AND로_필터하고_중복없이_페이지를_센다() {
+        placeRepository.saveAndFlush(new Place(new PlaceRequest("서울 야경", "설명", "서울", null, null,
+                37.5, 127.0, List.of(
+                    new PlaceTagRequest(PreferenceCategory.BACKGROUND, "자연"),
+                    new PlaceTagRequest(PreferenceCategory.BACKGROUND, "바다"),
+                    new PlaceTagRequest(PreferenceCategory.TIME_SLOT, "야간")))));
+        placeRepository.saveAndFlush(new Place(new PlaceRequest("부산 주간", "설명", "부산", null, null,
+                37.5, 127.0, List.of(
+                    new PlaceTagRequest(PreferenceCategory.BACKGROUND, "바다"),
+                    new PlaceTagRequest(PreferenceCategory.TIME_SLOT, "주간")))));
+        savePlace("태그 없음", "설명", "서울");
+
+        PlaceListResponse result = placeService.findPlaceList(null, null,
+                List.of("자연", "바다"), List.of("야간"), List.of(), "NEWEST", 0, 10);
+
+        assertEquals(1, result.totalElements());
+        assertEquals(1, result.items().size());
+        assertEquals("서울 야경", result.items().get(0).plNm());
+        assertEquals(3, result.items().get(0).tags().size());
+        assertThrows(IllegalArgumentException.class, () -> placeService.findPlaceList(null, null,
+                List.of(" "), null, null, "NEWEST", 0, 10));
     }
 
     private Place savePlace(String name, String description, String address) {

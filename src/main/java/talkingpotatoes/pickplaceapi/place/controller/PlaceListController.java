@@ -1,6 +1,7 @@
 package talkingpotatoes.pickplaceapi.place.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,11 +23,13 @@ public class PlaceListController {
     public ResponseEntity<ApiResponse<PlaceListResponse>> findPlaceList(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String region,
+            @RequestParam MultiValueMap<String, String> parameters,
             @RequestParam(defaultValue = "NEWEST") String sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size
     ) {
         return ApiResponse.ok(SuccessCode.SUC_PLACE_FIND,
-                placeService.findPlaceList(keyword, region, sort, page, size));
+                placeService.findPlaceList(keyword, region, parameters.get("background"), parameters.get("timeSlot"),
+                        parameters.get("style"), sort, page, size));
     }
 }
