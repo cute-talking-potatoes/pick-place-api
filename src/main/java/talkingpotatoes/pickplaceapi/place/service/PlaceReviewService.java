@@ -23,7 +23,7 @@ public class PlaceReviewService {
 
     @Transactional(readOnly = true)
     public PlaceReviewPageResponse findReviews(Long plSrl, int page, int size) {
-        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE || (long) page * size > Integer.MAX_VALUE) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE || (long) page * size >= Integer.MAX_VALUE) {
             throw new IllegalArgumentException("page는 0 이상, size는 1 이상 100 이하로 입력해 주세요.");
         }
         if (!placeRepository.existsById(plSrl)) {

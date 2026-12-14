@@ -137,7 +137,7 @@ public class PlaceService {
      */
     @Transactional(readOnly = true)
     public PlaceListResponse findPlaceList(String keyword, String region, String sort, int page, int size) {
-        if (page < 0 || size < 1 || size > 50 || (long) page * size > Integer.MAX_VALUE) {
+        if (page < 0 || size < 1 || size > 50 || (long) page * size >= Integer.MAX_VALUE) {
             throw new IllegalArgumentException("page는 0 이상, size는 1~50으로 입력해 주세요.");
         }
 
@@ -232,7 +232,11 @@ public class PlaceService {
         if (value == null || value.isBlank()) {
             return null;
         }
-        String escaped = value.strip().toLowerCase(Locale.ROOT)
+        String normalized = value.strip();
+        if (normalized.length() > 50) {
+            throw new IllegalArgumentException("검색어와 지역은 50자 이하로 입력해 주세요.");
+        }
+        String escaped = normalized.toLowerCase(Locale.ROOT)
                 .replace("!", "!!")
                 .replace("%", "!%")
                 .replace("_", "!_");

@@ -140,7 +140,19 @@ class PlaceListIntegrationTest {
         assertThrows(IllegalArgumentException.class,
                 () -> placeService.findPlaceList(null, null, "NEWEST", 0, 51));
         assertThrows(IllegalArgumentException.class,
+                () -> placeService.findPlaceList(null, null, "NEWEST", Integer.MAX_VALUE, 1));
+        assertThrows(IllegalArgumentException.class,
                 () -> placeService.findPlaceList(null, null, "POPULAR", 0, 20));
+    }
+
+    @Test
+    void 검색어와_지역은_공백을_제외하고_50자를_넘으면_거부한다() {
+        assertThrows(IllegalArgumentException.class,
+                () -> placeService.findPlaceList("a".repeat(51), null, "NEWEST", 0, 20));
+        assertThrows(IllegalArgumentException.class,
+                () -> placeService.findPlaceList(null, "가".repeat(51), "NEWEST", 0, 20));
+        assertEquals(0, placeService.findPlaceList("  " + "a".repeat(50) + "  ", null,
+                "NEWEST", 0, 20).totalElements());
     }
 
     private Place savePlace(String name, String description, String address) {

@@ -102,6 +102,8 @@ class PlaceReviewServiceIntegrationTest {
         assertThrows(IllegalArgumentException.class, () -> placeReviewService.findReviews(placeSrl, 0, 101));
         assertThrows(IllegalArgumentException.class,
                 () -> placeReviewService.findReviews(placeSrl, Integer.MAX_VALUE, 20));
+        assertThrows(IllegalArgumentException.class,
+                () -> placeReviewService.findReviews(placeSrl, Integer.MAX_VALUE, 1));
     }
 
     private void insertReview(String content, String status, LocalDateTime createdAt) {
