@@ -26,15 +26,20 @@ import talkingpotatoes.pickplaceapi.global.security.SessionUserPrincipal;
 import talkingpotatoes.pickplaceapi.global.security.SpringSecurityAuditorAware;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceListItemResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceListResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceRecommendationItemResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceRecommendationResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceReviewPageResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceReviewResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceTagResponse;
+import talkingpotatoes.pickplaceapi.place.service.PlaceRecommendationService;
 import talkingpotatoes.pickplaceapi.place.service.PlaceReviewService;
 import talkingpotatoes.pickplaceapi.place.service.PlaceService;
+import talkingpotatoes.pickplaceapi.user.domain.PreferenceCategory;
 import talkingpotatoes.pickplaceapi.user.domain.UserRole;
 import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
 
 /** 장소 탐색 경로의 인증·쿼리 인자·JSON 계약을 검증한다. */
-@WebMvcTest({PlaceListController.class, PlaceReviewController.class})
+@WebMvcTest({PlaceListController.class, PlaceReviewController.class, PlaceRecommendationController.class})
 @Import({SecurityConfig.class, PlaceDiscoveryControllerTest.AuditingConfig.class})
 class PlaceDiscoveryControllerTest {
 
@@ -44,6 +49,8 @@ class PlaceDiscoveryControllerTest {
     private PlaceService placeService;
     @MockitoBean
     private PlaceReviewService placeReviewService;
+    @MockitoBean
+    private PlaceRecommendationService placeRecommendationService;
     @MockitoBean
     private UserRepository userRepository;
     @MockitoBean
@@ -100,6 +107,27 @@ class PlaceDiscoveryControllerTest {
                 .andExpect(jsonPath("$.data.content[0].nickname").value("리뷰어"))
                 .andExpect(jsonPath("$.data.content[0].plReviewRating").value(4.5))
                 .andExpect(jsonPath("$.data.totalElements").value(1));
+    }
+
+    @Test
+    void 추천_조회는_로그인이_필요하고_일치_근거를_반환한다() throws Exception {
+        PlaceListItemResponse place = new PlaceListItemResponse(
+                7L, "한강", "촬영 장소", "서울", null, null, 37.5, 127.0, null);
+        PlaceRecommendationItemResponse item = new PlaceRecommendationItemResponse(place, 1,
+                List.of(new PlaceTagResponse(PreferenceCategory.BACKGROUND, "자연")));
+        given(placeRecommendationService.recommend(12))
+                .willReturn(new PlaceRecommendationResponse(List.of(item), null));
+
+        mockMvc.perform(get("/api/places/recommendations"))
+                .andExpect(status().isUnauthorized());
+        then(placeRecommendationService).should(never()).recommend(anyInt());
+
+        mockMvc.perform(get("/api/places/recommendations").with(login()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].plSrl").value(7))
+                .andExpect(jsonPath("$.data.items[0].matchCount").value(1))
+                .andExpect(jsonPath("$.data.items[0].matchingTags[0].value").value("자연"))
+                .andExpect(jsonPath("$.data.reason").value((Object) null));
     }
 
     private RequestPostProcessor login() {
