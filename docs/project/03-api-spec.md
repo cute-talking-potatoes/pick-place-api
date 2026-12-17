@@ -817,7 +817,7 @@ curl -X POST http://localhost:8080/api/places \
 { "reports": [ /* AdminReportResponse[] */ ], "page": 0, "size": 20, "totalElements": 3, "totalPages": 1, "hasNext": false }
 ```
 
-**에러**: 400 `ERR_PLACE_INVALID_REPORT_STATUS`, 400 `ERR_PLACE_INVALID_PAGE`(페이지·크기 범위 밖, 오프셋이 int 범위 초과).
+**에러**: 400 `ERR_PLACE_INVALID_REPORT_STATUS`, 400 `ERR_PLACE_INVALID_PAGE`(페이지·크기 범위 밖, `page × size`가 2,147,483,647 이상 — 예: `page=2147483647&size=1`도 400).
 
 ### M2. 신고 상세
 
