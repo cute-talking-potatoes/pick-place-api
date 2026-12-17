@@ -2,7 +2,7 @@
 
 > 기준: `feature/#14-recommend` HEAD `2fb0ad6` (2026-12-12). PR #25(#18)·PR #26(#14)이 **머지 전**이라, 아래 경로·형식 중 `/api/places`·`/api/auth/sign-up`·camelCase 인증 JSON·태그·반응·추천·관리자 API는 아직 `main`에 없다.
 > Base URL은 로컬 기준 `http://localhost:8080`. 컨트롤러, DTO, 서비스, 보안 설정, 컨트롤러 테스트 코드를 읽고 작성했다. 실제 서버를 띄워 호출해 보지는 않았다.
-> 팀원 PR #23의 API(`/api/places/search`, `/api/places/{plSrl}/reviews`)는 맨 아래 [미머지 PR의 API](#미머지-pr의-api) 절에 따로 적었다.
+> 팀원 PR #23의 API(`/api/places/search`, `/api/places/recommendations`, `/api/places/{plSrl}/reviews`)는 맨 아래 [미머지 PR의 API](#미머지-pr의-api) 절에 따로 적었다.
 > 예시의 비밀번호·토큰·쿠키 값은 모두 `<…>` 자리표시자다.
 
 ## 엔드포인트 목록
@@ -1006,19 +1006,26 @@ sequenceDiagram
 
 ## 미머지 PR의 API
 
-아래는 팀원 PR #23(`feature/issue-20`, 이슈 #20, 이나영)에만 있고 **이 브랜치와 `main`에는 없다.** PR #23의 `docs/issue-20-place-discovery.md`를 옮겼다. PR #23은 `main`(`b430073`) 기준이라 #18 이전 경로를 일부 쓴다.
+아래는 팀원 PR #23(`feature/issue-20`, 이슈 #20, 이나영)에만 있고 **이 브랜치와 `main`에는 없다.** PR #23 HEAD `483bc41`(2026-12-14)의 `docs/issue-20-place-discovery.md`와 코드를 옮겼다. PR #23은 `main`(`b430073`) 기준이라 #18 이전 경로를 일부 쓴다.
 
 | Method | Path | 입력 | `data` |
 |---|---|---|---|
-| `GET` | `/api/places/search` | `keyword`(선택, 이름·설명·주소 부분 일치), `region`(선택, 기본 주소 부분 일치), `sort`(`NEWEST`·`OLDEST`·`NAME`, 기본 `NEWEST`), `page`(기본 0), `size`(기본 20, 1~50) | `items`, `page`, `size`, `totalElements`, `totalPages`, `hasNext` |
+| `GET` | `/api/places/search` | `keyword`(선택, 이름·설명·주소 부분 일치, 50자 이하), `region`(선택, 기본 주소 부분 일치, 50자 이하), `background`·`timeSlot`·`style`(선택, 반복 파라미터, 분류당 최대 40개·값당 40자 이하, 같은 분류는 OR·분류 간 AND), `sort`(`NEWEST`·`OLDEST`·`NAME`, 기본 `NEWEST`), `page`(기본 0), `size`(기본 20, 1~50) | `items`, `page`, `size`, `totalElements`, `totalPages`, `hasNext` |
+| `GET` | `/api/places/recommendations` | 세션 사용자의 저장 취향(`tb_preference`), `size`(기본 12, 1~50) | `items`, `reason` |
 | `GET` | `/api/places/{plSrl}/reviews` | `page`(기본 0), `size`(기본 20, 1~100) | `content`, `page`, `size`, `totalElements`, `totalPages`, `hasNext` |
 
-- 목록 항목: `plSrl`, `plNm`, `plDesc`, `plAddr1`, `plAddr2`, `plCd`, `plLat`, `plLng`, `coverImageUrl`(`photoFileSrl`이 가장 작은 사진, 없으면 `null`).
+- 목록 항목: `plSrl`, `plNm`, `plDesc`, `plAddr1`, `plAddr2`, `plCd`, `plLat`, `plLng`, `coverImageUrl`(`photoFileSrl`이 가장 작은 사진, 없으면 `null`), `tags`(`[{category, value}]`). 장소 상세 응답에도 `tags`를 더한다.
+- 장소 태그: 생성·수정 `request` JSON의 `tags:[{"category":"BACKGROUND","value":"자연"}]`. 분류는 `BACKGROUND`·`TIME_SLOT`·`STYLE`, 장소당 최대 40개, 값 40자 이하. PATCH에서 `null`·생략은 유지, `[]`는 전체 삭제.
+- 추천 항목: 목록 항목 필드 + `matchCount`, `matchingTags`. 취향 태그와 장소 태그의 분류·값이 정확히 같은 수 내림차순 → `plSrl` 내림차순. 취향이 없으면 `items:[]`·`reason:"NO_PREFERENCES"`, 일치 장소가 없으면 `reason:"NO_MATCHES"`, 후보가 있으면 `reason:null`.
+- 수동 DDL `docs/database/issue-20-place-tag.sql`: `tb_place_tag(pl_srl, preference_category, preference_type)`, UNIQUE `(pl_srl, preference_category, preference_type)`, 인덱스 `idx_place_tag_preference`.
 - 리뷰 항목: `plReviewSrl`, `nickname`, `plReviewCont`, `plReviewRating`, `plVisitedAt`, `createdAt`. `plReviewSts = ACTIVE`인 리뷰만(상태 `NULL` 제외), 최신순.
 - 머지 시 맞춰야 할 점(코드 비교로 확인한 것):
+  - **추천 경로 충돌:** #26과 #23이 같은 `GET /api/places/recommendations`를 다른 컨트롤러와 다른 응답(#26 `data.places`·`appliedSort`, #23 `data.items`·`reason`)으로 제공한다. 그대로 합치면 클래스·경로가 충돌하고 웹 추천 화면 계약도 하나로 정할 수 없다. 한 계약으로 통합할지, 위치 추천과 취향 추천 경로를 나눌지 정해야 한다 **[확인 필요]**.
+  - **`tb_place_tag` 스키마 충돌:** #26은 `(pl_srl, tag_nm)` 자유 태그(`Set<String>`), #23은 `(pl_srl, preference_category, preference_type)` 분류 태그다. 두 DDL은 함께 적용할 수 없고 JPA 매핑(`Place.tags`)도 양립하지 않는다. 한 스키마로 합치고, 이미 적용한 쪽이 있으면 데이터 이전 절차를 정해야 한다 **[확인 필요]**.
+  - 태그 필터 입력도 다르다. #26 지도 조회는 `tags`(자유 태그, `tags=a&tags=b` 또는 `tags=a,b`, OR), #23 검색은 `background`·`timeSlot`·`style` 분류별 반복 파라미터(쉼표를 나누지 않음)다.
   - PR #23의 `coverImageUrl`은 `/api/place/photos/{photoFileSrl}` 형식인데, #18 이후 사진 경로는 `/api/places/{plSrl}/photos/{photoFileSrl}`이다.
-  - PR #23 작성 시점에는 `tb_place.pl_sts`가 없어 목록·리뷰 조회에 노출 상태 필터가 없다. #14 4단계 규칙(비ACTIVE 장소 404·목록 제외)을 적용할지 정해야 한다 **[확인 필요]**.
-  - 목록 페이지 응답의 목록 키가 `items`(검색)·`content`(리뷰)·`reports`(관리자 신고)로 서로 다르다 **[확인 필요]**.
+  - PR #23에는 `tb_place.pl_sts` 노출 상태 필터가 없다. #14 4단계 규칙(비ACTIVE 장소 404·목록 제외)을 검색·추천·리뷰에 적용해야 한다 **[확인 필요]**.
+  - 목록 페이지 응답의 목록 키가 `items`(검색·#23 추천)·`places`(#26 추천)·`content`(리뷰)·`reports`(관리자 신고)로 서로 다르다 **[확인 필요]**.
 
 ## 변경 이력
 

@@ -25,7 +25,7 @@
 | Q8 | 파일 계열 서버 I/O 실패를 500으로 바꿀 것인가? | 현재 400 유지 / 500으로 분리. (장소·사진 없음은 #18에서 404로 해결) |
 | Q10 | 지도 조회(`GET /api/places`)에 결과 개수 제한이나 페이지네이션을 둘 것인가? | 제한 없음 유지 / 최대 개수 / 클러스터링 |
 | Q12 | 프론트엔드는 API와 같은 도메인에서 서비스하는가? | 다르면 CORS 설정과 쿠키 `SameSite=None; Secure`가 필요 |
-| Q27 | PR #23과 머지 순서·경로 정합은 누가 맞추는가? | PR #23은 `/api/place/photos/{id}` 사진 URL을 쓰고 `pl_sts` 필터가 없다. 목록 키도 `items`/`content`로 #26의 `reports`와 다르다 |
+| Q27 | PR #23과 머지 순서·정합은 누가 맞추는가? 추천 API와 `tb_place_tag`는 어느 계약으로 통합하는가? | #26과 #23이 같은 추천 경로를 다른 응답(`places` / `items`·`reason`)으로, 같은 `tb_place_tag`를 다른 스키마(자유 태그 / 분류·값)로 만든다. PR #23은 `/api/place/photos/{id}` 사진 URL을 쓰고 `pl_sts` 필터가 없다. 목록 키도 `items`/`content`로 #26의 `places`/`reports`와 다르다 |
 | Q28 | 검증 실패·본문 파싱 400에도 `code`를 넣을 것인가? | 지금은 메시지만 있다(#25 minor) |
 | Q29 | 관리자 지정 방법을 API나 운영 절차로 정할 것인가? | 지금은 DB에서 `user_role='ADMIN'`을 직접 바꾼다 |
 

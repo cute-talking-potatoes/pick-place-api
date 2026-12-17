@@ -36,7 +36,7 @@ gitGraph
 
 - `origin/main`은 `b430073`(PR #22, 2026-12-09)이다. 로컬 `main`은 `b592528`에 멈춰 있어 갱신이 필요하다.
 - PR #25(`feature/#18` → `main`)와 PR #26(`feature/#14-recommend` → `feature/#18`)은 쌓인 PR이다. #25가 머지되면 #26의 base가 `main`으로 바뀐다(PR #26 본문).
-- 팀원 PR #23(`feature/issue-20` → `main`)은 `b430073` 위에서 갈라져 #25·#26과 독립이다. 함께 머지할 때 경로 충돌 정리가 필요하다(→ [07](07-open-questions.md)).
+- 팀원 PR #23(`feature/issue-20` → `main`)은 `b430073` 위에서 갈라져 #25·#26과 독립이다. 함께 머지할 때 경로 충돌 정리와, #26과 겹치는 추천 API(`GET /api/places/recommendations`)·`tb_place_tag` 스키마 통합이 필요하다(→ [07](07-open-questions.md) Q27).
 - 이 문서 작업 브랜치 `feature/#27`은 `feature/#14-recommend`(`2fb0ad6`) 위에 있다.
 
 ## 단계별 진행
@@ -106,7 +106,7 @@ gitGraph
 
 | 대상 | 작성자 | 상태 | 내용 |
 |---|---|---|---|
-| PR #23 (`feature/issue-20`) | 이나영 | 열림, 머지 전 | `GET /api/places/search`(검색·지역·정렬·페이지), `GET /api/places/{plSrl}/reviews`(공개 리뷰 페이지). `Related to #20` |
+| PR #23 (`feature/issue-20`) | 이나영 | 열림, 머지 전 | `GET /api/places/search`(검색·지역·태그 필터·정렬·페이지), `GET /api/places/recommendations`(저장 취향 일치 추천), `GET /api/places/{plSrl}/reviews`(공개 리뷰 페이지), 장소 태그 저장과 `issue-20-place-tag.sql`(12-14 추가, HEAD `483bc41`). `Related to #20` |
 | PR #25 (`feature/#18`) | 박지혁 | 열림, 머지 전 | 위 5단계. `Closes #18` |
 | PR #26 (`feature/#14-recommend`) | 박지혁 | 열림, 머지 전 | 위 6단계. `Closes #14` |
 | 이슈 #24 | 박지혁 | 열림 | Spring Boot 의존성 보안 업데이트(trivy HIGH 26·CRITICAL 11). PR #26 본문은 관리자 보호가 의존하므로 **우선 처리**하라고 적음 |

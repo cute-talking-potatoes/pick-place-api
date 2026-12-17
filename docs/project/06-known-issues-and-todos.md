@@ -30,7 +30,7 @@
 | 15 | 프로필 이미지 **업로드·표시 HTTP 경로 없음.** `FileController`가 비어 있어 웹에서 업로드부터 표시까지 연결할 수 없다. USER 업로드 허용 확장자(`file.fileTypes`)에는 gif/webp가 없고 내용 검사도 없다 | 이슈 #19, PR #22, `docs/issue-19-onboarding-profile.md` |
 | 16 | 프로필 통계 항목·집계 기준 미정(방문기록·북마크 등 연동 필요) | 이슈 #19 |
 | 17 | 웹 연동: PR #25 머지 후 pick-place-web을 `VITE_AUTH_CONTRACT=camelCase`로 전환, 장소 화면 새 경로 적용. PR #26 머지 후 추천은 `data.places`, 신고 `Location`은 `/api/admin/reports/{id}`, CSRF 403은 `code`로 분기 | PR #25·#26 본문 |
-| 18 | 팀원 PR #23과의 정합: 사진 URL(`/api/place/photos/...` → `/api/places/{plSrl}/photos/...`), 검색 목록·리뷰에 `pl_sts` 필터 적용 여부, 페이지 응답 키(`items`/`content`/`reports`) 통일 | 코드 비교(→ [03](03-api-spec.md#미머지-pr의-api)) |
+| 18 | **팀원 PR #23과의 정합(#23 머지 전 필수).** ① 추천 API 통합: #26과 #23이 같은 `GET /api/places/recommendations`를 다른 응답(`places`·`appliedSort` / `items`·`reason`)으로 제공 ② `tb_place_tag` DDL·JPA 매핑 통합: #26 `(pl_srl, tag_nm)` vs #23 `(pl_srl, preference_category, preference_type)`, 적용된 쪽이 있으면 데이터 이전 절차 포함 ③ 태그 필터 입력(`tags` vs `background`·`timeSlot`·`style`) ④ 사진 URL(`/api/place/photos/...` → `/api/places/{plSrl}/photos/...`) ⑤ 검색·추천·리뷰에 `pl_sts` 필터 ⑥ 페이지 응답 키(`items`/`places`/`content`/`reports`) 통일 | 코드 비교(→ [03](03-api-spec.md#미머지-pr의-api)) |
 | 19 | 장소 삭제 409(`ERR_PLACE_HAS_REFERENCES`)의 컨트롤러 계약 테스트가 없다(서비스·통합 테스트에는 있음). 생성 시 빈 선택 항목은 `""`, 수정 시 `null`로 표현이 다르다 | pr17-review-fixes F1·F2 |
 | 20 | 사진 순서 변경 API 없음. 장소 수정으로 사진을 추가할 때마다 새 UUID 그룹이 생긴다 | place-photo-manage |
 | 21 | 일반 파일 삭제 `FileService.delete`는 락 없이 커밋 **전에** 디스크를 지운다(DB 롤백 시 파일 복구 안 됨). 장소 사진 삭제는 커밋 후 삭제로 바뀌었다 | place-photo-manage |
@@ -71,7 +71,7 @@
 
 1. PR #25 → PR #26 순서로 머지, 배포 전 수동 SQL 적용(→ [01](01-overview.md#로컬-실행))
 2. 이슈 #24 의존성 보안 업데이트(관리자 보호와 직결)
-3. PR #23과 경로·상태 필터 정합 후 머지
+3. PR #23과 추천 API·`tb_place_tag` 스키마 통합, 경로·상태 필터 정합 후 머지(→ 18번)
 4. `PhotoFile.place` `@JoinColumn` 정리, `PickPlaceApiApplicationTests` H2 전환
 5. MySQL Testcontainers로 락·제약 경합 재검증, 실DB EXPLAIN 확인
 6. 공통 파일 업로드 HTTP API(프로필 이미지 연동, #19)
