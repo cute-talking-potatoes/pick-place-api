@@ -84,6 +84,7 @@ import talkingpotatoes.pickplaceapi.user.domain.repository.UserRepository;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({
     PlaceService.class,
+    PlaceMarkerAssembler.class,
     FileService.class,
     FileMetadataService.class,
     LocalFileStorageService.class,
@@ -350,10 +351,18 @@ class PlaceDeleteIntegrationTest {
         return new SavedPlace(plSrl, paths);
     }
 
-    // 북마크·후기·사진은 아직 생성 API가 없어 장소 FK만 채운 행을 직접 넣는다
+    // 후기·사진은 아직 생성 API가 없어 장소 FK만 채운 행을 직접 넣는다. 북마크는 회원도 필수라 작성자 회원을 함께 넣는다
     private void insertPlaceReference(String table, Long plSrl) {
+        // 테이블 이름을 SQL에 이어붙이지 않고 허용 테이블별 고정 SQL을 고른다
+        String sql = switch (table) {
+            case "tb_bookmark" ->
+                    "INSERT INTO tb_bookmark (pl_srl, user_srl) VALUES (:plSrl, (SELECT MIN(user_srl) FROM tb_user))";
+            case "tb_place_review" -> "INSERT INTO tb_place_review (pl_srl) VALUES (:plSrl)";
+            case "tb_photo" -> "INSERT INTO tb_photo (pl_srl) VALUES (:plSrl)";
+            default -> throw new IllegalArgumentException("허용되지 않은 참조 테이블입니다.");
+        };
         transactionTemplate.executeWithoutResult(status -> entityManager
-                .createNativeQuery("INSERT INTO " + table + " (pl_srl) VALUES (:plSrl)")
+                .createNativeQuery(sql)
                 .setParameter("plSrl", plSrl)
                 .executeUpdate());
     }

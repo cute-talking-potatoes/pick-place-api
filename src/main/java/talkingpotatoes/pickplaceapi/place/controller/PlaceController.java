@@ -27,6 +27,7 @@ import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceSearchCondition;
 import talkingpotatoes.pickplaceapi.place.service.PlaceService;
 
 /**
@@ -42,16 +43,22 @@ public class PlaceController {
 
     private final PlaceService placeService;
 
-    /** 지도 화면 사각형 영역 안의 장소 마커를 조회한다. 좌표 검증은 MapBound 생성자가 맡는다. */
+    /**
+     * 지도 화면 사각형 영역 안의 장소 마커를 조회한다. 선택 파라미터 keyword, tags(tags=a&tags=b 또는 tags=a,b)로 거른다.
+     * 좌표 검증은 MapBound, 검색어·태그 검증은 PlaceSearchCondition 생성자가 맡는다.
+     */
     @GetMapping
     public ResponseEntity<ApiResponse<List<PlaceMarkerResponse>>> findPlacesInMap(
             @RequestParam Double swLat,
             @RequestParam Double swLng,
             @RequestParam Double neLat,
-            @RequestParam Double neLng
+            @RequestParam Double neLng,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) List<String> tags
     ) {
         MapBound mapBound = new MapBound(swLat, swLng, neLat, neLng);
-        return ApiResponse.ok(SUC_PLACE_FIND, placeService.findPlacesInMap(mapBound));
+        PlaceSearchCondition condition = new PlaceSearchCondition(keyword, tags);
+        return ApiResponse.ok(SUC_PLACE_FIND, placeService.findPlacesInMap(mapBound, condition));
     }
 
     /** 장소 상세를 조회한다. */

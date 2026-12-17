@@ -1,0 +1,46 @@
+{
+  "activity_key": "761ce0435b4f82601fadd650955f66ebc69c1fbdd6897c1667dd90d580d1c52c",
+  "approval_ready": false,
+  "checks": {
+    "build": "passed",
+    "findings": "passed",
+    "lint": "passed",
+    "risk-floor": "passed",
+    "unit-tests": "passed"
+  },
+  "conditional": [],
+  "evaluated_at": "2026-12-17T10:58:33+00:00",
+  "findings": [
+    {
+      "id": "F1",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    }
+  ],
+  "logs": {
+    "build": "build.20261217T105814Z-279a35.log",
+    "lint": "lint.20261217T105810Z-b6bd64.log",
+    "unit-tests": "unit-tests.20261217T105802Z-20fc20.log"
+  },
+  "not_applicable": {},
+  "risk_floor": {
+    "base": "round 0 2026-12-17T10:52:10+00:00 @ 2fb0ad62fe02",
+    "before_round0": 0,
+    "excluded": 0,
+    "reason": null,
+    "reasons": [],
+    "state": "judged",
+    "tier": "LOW",
+    "warnings": [
+      "ignored in 위험 경로: \"없음\"",
+      "ignored in 위험 경로: \"없음(JPA 엔티티 변경 `**/domain/**`은 스키마에 영향)\"",
+      "ignored in 위험 경로: \"파일 업로드 `file/**\""
+    ]
+  },
+  "status": "PASSED",
+  "task_id": "pr26-review-paging",
+  "tier": "LOW",
+  "waive_reason": null,
+  "waived": []
+}

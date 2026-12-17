@@ -5,6 +5,7 @@ import static org.mockito.BDDMockito.*;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_AUTH_ACCESS_DENIED;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_FILE_FAIL_DOWNLOAD;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_FILE_NOT_EXIST;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_HAS_PENDING_REPORTS;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_HAS_REFERENCES;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_NOT_FOUND;
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_PHOTO_NOT_FOUND;
@@ -39,12 +40,17 @@ import talkingpotatoes.pickplaceapi.global.exception.AuthException;
 import talkingpotatoes.pickplaceapi.global.exception.FileException;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
+import talkingpotatoes.pickplaceapi.place.domain.ReportStatus;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 import talkingpotatoes.pickplaceapi.place.dto.MapBound;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceSearchCondition;
+import talkingpotatoes.pickplaceapi.place.repository.BookmarkRepository;
+import talkingpotatoes.pickplaceapi.place.repository.PlaceLikeRepository;
+import talkingpotatoes.pickplaceapi.place.repository.PlaceReportRepository;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
 
 @DisplayName("장소 서비스 테스트")
@@ -65,6 +71,12 @@ class PlaceServiceTest {
     private FileService fileService;
     @Mock
     private FileDownloadService fileDownloadService;
+    @Mock
+    private PlaceLikeRepository placeLikeRepository;
+    @Mock
+    private PlaceReportRepository placeReportRepository;
+    @Mock
+    private BookmarkRepository bookmarkRepository;
 
     @BeforeEach
     void setUp() {
@@ -73,7 +85,11 @@ class PlaceServiceTest {
                 placeRepository,
                 photoFileRepository,
                 fileService,
-                fileDownloadService
+                fileDownloadService,
+                new PlaceMarkerAssembler(photoFileRepository, placeLikeRepository),
+                placeLikeRepository,
+                placeReportRepository,
+                bookmarkRepository
         );
     }
 
@@ -206,10 +222,14 @@ class PlaceServiceTest {
         // When
         placeService.deletePlace(1L);
 
-        // Then - 권한 확인 → 참조 데이터 확인 → 사진·파일 정리 → 장소 삭제 순서로 수행된다
-        InOrder inOrder = inOrder(userInfoProvider, fileService, placeRepository);
+        // Then - 권한 확인 → 참조 데이터·대기 신고 확인 → 좋아요·처리된 신고 삭제 → 사진·파일 정리 → 장소 삭제 순서로 수행된다
+        InOrder inOrder = inOrder(userInfoProvider, fileService, placeRepository, placeReportRepository,
+                placeLikeRepository);
         inOrder.verify(userInfoProvider).checkUserAuthorization(WRITER_ID);
         inOrder.verify(placeRepository).hasReferences(place);
+        inOrder.verify(placeReportRepository).existsByPlaceAndReportStatus(place, ReportStatus.PENDING);
+        inOrder.verify(placeLikeRepository).deleteAllByPlace(place);
+        inOrder.verify(placeReportRepository).deleteAllByPlaceAndReportStatusNot(place, ReportStatus.PENDING);
         inOrder.verify(fileService).deletePlacePhotos(place);
         inOrder.verify(placeRepository).delete(place);
         then(placeRepository).should(never()).findById(any()); // 락 없는 조회를 쓰지 않는다
@@ -225,6 +245,22 @@ class PlaceServiceTest {
         // When & Then
         PlaceException exception = assertThrows(PlaceException.class, () -> placeService.deletePlace(1L));
         assertEquals(ERR_PLACE_HAS_REFERENCES.name(), exception.getCode());
+        then(fileService).should(never()).deletePlacePhotos(any());
+        then(placeRepository).should(never()).delete(any(Place.class));
+    }
+
+    @Test
+    void 처리대기_신고가_있는_장소를_삭제하면_409이고_좋아요와_사진은_지우지않는다() {
+        // Given
+        Place place = createPlace(1L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
+        given(placeRepository.findByIdForUpdate(1L)).willReturn(Optional.of(place));
+        given(placeReportRepository.existsByPlaceAndReportStatus(place, ReportStatus.PENDING)).willReturn(true);
+
+        // When & Then
+        PlaceException exception = assertThrows(PlaceException.class, () -> placeService.deletePlace(1L));
+        assertEquals(ERR_PLACE_HAS_PENDING_REPORTS.name(), exception.getCode());
+        then(placeLikeRepository).should(never()).deleteAllByPlace(any());
+        then(placeReportRepository).should(never()).deleteAllByPlaceAndReportStatusNot(any(), any());
         then(fileService).should(never()).deletePlacePhotos(any());
         then(placeRepository).should(never()).delete(any(Place.class));
     }
@@ -341,16 +377,19 @@ class PlaceServiceTest {
     void 지도영역안의_장소를_조회한다() {
         // Given
         MapBound bound = new MapBound(37.0, 126.0, 38.0, 127.0);
-        Place place1 = createPlace(2L, WRITER_ID, createRequest("경복궁", 37.5786111111, 126.9772222222));
+        PlaceSearchCondition condition = new PlaceSearchCondition("궁", List.of("night"));
+        Place place1 = createPlace(2L, WRITER_ID, new PlaceRequest(
+                "경복궁", "설명", null, null, null, 37.5786111111, 126.9772222222, List.of("야경", "night")
+        ));
         Place place2 = createPlace(1L, WRITER_ID, createRequest("창덕궁", 37.5794444444, 126.9911111111));
         PhotoFile photoFile1 = createPhotoFile(11L, createFileEntity(101L, "gyeongbokgung-1.jpg", ".jpg"), place1);
         PhotoFile photoFile2 = createPhotoFile(12L, createFileEntity(102L, "gyeongbokgung-2.png", ".png"), place1);
-        given(placeRepository.findVisiblePlacesInBounds(bound)).willReturn(List.of(place1, place2));
+        given(placeRepository.findVisiblePlacesInBounds(bound, condition)).willReturn(List.of(place1, place2));
         given(photoFileRepository.findByPlaceInWithFile(List.of(place1, place2)))
             .willReturn(List.of(photoFile1, photoFile2));
 
         // When
-        List<PlaceMarkerResponse> result = placeService.findPlacesInMap(bound);
+        List<PlaceMarkerResponse> result = placeService.findPlacesInMap(bound, condition);
 
         // Then
         assertAll(
@@ -362,6 +401,8 @@ class PlaceServiceTest {
                 () -> assertEquals(101L, result.get(0).photos().get(0).fileSrl()),
                 () -> assertEquals("gyeongbokgung-1.jpg", result.get(0).photos().get(0).fileName()),
                 () -> assertEquals("/api/places/2/photos/11", result.get(0).photos().get(0).imageUrl()),
+                () -> assertEquals(List.of("night", "야경"), result.get(0).tags()),
+                () -> assertEquals(List.of(), result.get(1).tags()),
                 () -> assertEquals(1L, result.get(1).plSrl()),
                 () -> assertEquals("창덕궁", result.get(1).plNm()),
                 () -> assertTrue(result.get(1).photos().isEmpty())
@@ -561,6 +602,18 @@ class PlaceServiceTest {
         // When
         Transactional transactional = PlaceService.class
                 .getMethod("findPlaceDetail", Long.class)
+                .getAnnotation(Transactional.class);
+
+        // Then
+        assertNotNull(transactional);
+        assertTrue(transactional.readOnly());
+    }
+
+    @Test
+    void 지도조회는_읽기전용_트랜잭션으로_수행된다() throws NoSuchMethodException {
+        // When
+        Transactional transactional = PlaceService.class
+                .getMethod("findPlacesInMap", MapBound.class, PlaceSearchCondition.class)
                 .getAnnotation(Transactional.class);
 
         // Then

@@ -1,6 +1,11 @@
 package talkingpotatoes.pickplaceapi.place.domain.entity;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_INVALID_TAG;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -190,5 +195,90 @@ class PlaceTest {
                 () -> assertEquals(37.5786111111, place.getPlLat()),
                 () -> assertEquals(126.9772222222, place.getPlLng())
         );
+    }
+
+    @Test
+    void 장소생성시_태그가_널이면_태그가_없다() {
+        Place place = new Place(tagRequest("경복궁", null));
+
+        assertTrue(place.getTags().isEmpty());
+    }
+
+    @Test
+    void 장소생성시_태그를_정규화해서_저장한다() {
+        Place place = new Place(tagRequest("경복궁", List.of(" Night ", "night", "", "야경")));
+
+        assertEquals(Set.of("night", "야경"), place.getTags());
+    }
+
+    @Test
+    void 장소생성시_태그가_11개면_ERR_PLACE_INVALID_TAG다() {
+        List<String> eleven = IntStream.rangeClosed(1, 11).mapToObj(i -> "tag" + i).toList();
+
+        PlaceException exception = assertThrows(PlaceException.class, () -> new Place(tagRequest("경복궁", eleven)));
+        assertEquals(ERR_PLACE_INVALID_TAG.name(), exception.getCode());
+    }
+
+    @Test
+    void 장소생성과_수정에서_쉼표가_든_태그는_ERR_PLACE_INVALID_TAG다() {
+        PlaceException createException = assertThrows(PlaceException.class,
+                () -> new Place(tagRequest("경복궁", List.of("서울,야경"))));
+        Place place = new Place(tagRequest("경복궁", List.of("night")));
+        PlaceException updateException = assertThrows(PlaceException.class,
+                () -> place.updatePlace(tagRequest(null, List.of("서울,야경"))));
+
+        assertEquals(ERR_PLACE_INVALID_TAG.name(), createException.getCode());
+        assertEquals(ERR_PLACE_INVALID_TAG.name(), updateException.getCode());
+        assertEquals(Set.of("night"), place.getTags());
+    }
+
+    @Test
+    void 장소수정시_태그가_널이면_기존태그를_유지한다() {
+        Place place = new Place(tagRequest("경복궁", List.of("night", "palace")));
+
+        place.updatePlace(tagRequest(null, null));
+
+        assertEquals(Set.of("night", "palace"), place.getTags());
+    }
+
+    @Test
+    void 장소수정시_빈태그목록이면_태그를_모두_지운다() {
+        Place place = new Place(tagRequest("경복궁", List.of("night", "palace")));
+
+        place.updatePlace(tagRequest(null, List.of()));
+
+        assertTrue(place.getTags().isEmpty());
+    }
+
+    @Test
+    void 장소수정시_태그목록이_있으면_그목록으로_교체한다() {
+        Place place = new Place(tagRequest("경복궁", List.of("night", "palace")));
+
+        place.updatePlace(tagRequest(null, List.of("PALACE", "sunset")));
+
+        assertEquals(Set.of("palace", "sunset"), place.getTags());
+    }
+
+    @Test
+    void 장소수정시_태그가_잘못되면_예외가발생하고_다른값과_태그가_바뀌지않는다() {
+        Place place = new Place(tagRequest("경복궁", List.of("night")));
+
+        assertThrows(PlaceException.class,
+                () -> place.updatePlace(tagRequest("창덕궁", List.of("a".repeat(21)))));
+        assertEquals("경복궁", place.getPlNm());
+        assertEquals(Set.of("night"), place.getTags());
+    }
+
+    @Test
+    void 엔티티의_태그목록은_밖에서_직접_수정할수없다() {
+        Place place = new Place(tagRequest("경복궁", List.of("night")));
+
+        assertThrows(UnsupportedOperationException.class, () -> place.getTags().add("hack"));
+    }
+
+    private PlaceRequest tagRequest(String name, List<String> tags) {
+        Double lat = name == null ? null : 37.5786111111;
+        Double lng = name == null ? null : 126.9772222222;
+        return new PlaceRequest(name, null, null, null, null, lat, lng, tags);
     }
 }

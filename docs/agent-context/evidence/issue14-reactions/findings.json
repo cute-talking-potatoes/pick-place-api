@@ -1,0 +1,495 @@
+{
+  "approvals": [
+    {
+      "at": "2026-12-11T13:40:31+00:00",
+      "findings": 15,
+      "guide_sha256": "f9f5be64994f567ff27d469ce4d43a17e292be45c6b93c9f28bcf1291596158b",
+      "reason": "다봤음",
+      "reviews": 8,
+      "token": "e09bab78c1d99ac412d2dfd49afe506f0b1378ddc7cefba522ec2293efb17b6b"
+    }
+  ],
+  "completed": {
+    "activity_key": "0f5539e9007111222e1fc37352b2c5113274947b87e886df5b99615e90f0019c",
+    "at": "2026-12-11T13:40:32+00:00",
+    "tier": "HIGH",
+    "token": "e09bab78c1d99ac412d2dfd49afe506f0b1378ddc7cefba522ec2293efb17b6b"
+  },
+  "findings": [
+    {
+      "bug_class": "vulnerable-dependency",
+      "by": "security-verification",
+      "claim": "Spring Boot 4.0.3 기반 의존성에 HIGH/CRITICAL 37건(tomcat-embed-core 11.0.18, spring-security 7.0.3 등). 이번 변경은 의존성을 바꾸지 않음.",
+      "events": [],
+      "evidence": "trivy Total 37 (HIGH 26, CRITICAL 11), git diff 4ec05a5 -- build.gradle 비어 있음. 이슈 #24.",
+      "fix_hint": "이슈 #24에서 Spring Boot 업그레이드.",
+      "id": "F1",
+      "locations": [
+        "build.gradle:4"
+      ],
+      "origin": "pre-existing",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "sql-injection",
+      "by": "security-verification",
+      "claim": "semgrep formatted-sql-string(blocking)이 테스트 헬퍼의 문자열 이어붙인 createNativeQuery(sql)에 걸린다(오탐, table은 @ValueSource 고정값).",
+      "events": [
+        {
+          "at": "2026-12-11T13:09:22+00:00",
+          "by": "security-verification",
+          "reason": "insertPlaceReference가 switch로 고정 SQL 리터럴 선택, semgrep formatted-sql-string 0건, sast passed",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "table은 @ValueSource({tb_bookmark, tb_place_review, tb_photo})에서만 옴. 쿼리를 sql 변수로 뺀 이번 변경으로 새 blocking 결과가 됨. 운영 경로 아님.",
+      "fix_hint": "insertPlaceReference에서 허용 테이블별 고정 SQL 리터럴을 switch로 고른다. suppression 주석은 쓰지 않는다.",
+      "id": "F2",
+      "locations": [
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceDeleteIntegrationTest.java:355-362"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "missing-rate-limit",
+      "by": "security-verification",
+      "claim": "반응 API에 요청 빈도 제한이 없다(정보성).",
+      "events": [],
+      "evidence": "좋아요·북마크는 멱등, 신고는 uk_place_report로 1인 1회. 프로젝트 전체에 rate limit 없음.",
+      "fix_hint": "후속 작업으로 rate limit 또는 남용 모니터링 검토.",
+      "id": "F3",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/controller/PlaceReactionController.java:35-67"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "unsafe-migration",
+      "by": "db-verification",
+      "claim": "tb_bookmark user_srl·pl_srl NOT NULL 변경 전에 기존 FK의 ON DELETE/UPDATE 규칙 사전 조회가 없다. SET NULL FK면 MODIFY가 ERROR 1830으로 실패한다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:08:41+00:00",
+          "by": "db-verification",
+          "reason": "issue-14.sql 2단계에 FK 규칙 사전 조회 9, SHOW INDEX 사전 조회 10, 조건부 idx_bookmark_user와 되돌리기 추가 확인",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "ddl-auto none, 저장소에 tb_bookmark DDL 없음. 사전 조회 5는 컬럼 정의만 본다. DDL은 원자적이라 데이터 손상은 없음.",
+      "fix_hint": "REFERENTIAL_CONSTRAINTS에서 tb_bookmark의 DELETE_RULE/UPDATE_RULE 사전 조회 추가, SET NULL이면 FK 재생성 절차 안내.",
+      "id": "F4",
+      "locations": [
+        "docs/database/issue-14.sql:51-57",
+        "docs/database/issue-14.sql:119-121"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "slow-query",
+      "by": "db-verification",
+      "claim": "북마크 목록 쿼리는 user_srl로 찾지만 tb_bookmark.user_srl 인덱스 존재를 확인할 수 없고, 새 UNIQUE는 pl_srl 선두라 쓰이지 않는다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:08:41+00:00",
+          "by": "db-verification",
+          "reason": "issue-14.sql 2단계에 FK 규칙 사전 조회 9, SHOW INDEX 사전 조회 10, 조건부 idx_bookmark_user와 되돌리기 추가 확인",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "2단계는 uk_bookmark_place_user(pl_srl, user_srl)만 추가. user_srl 인덱스는 기존 FK 자동 인덱스가 있을 때만 존재.",
+      "fix_hint": "SHOW INDEX FROM tb_bookmark·EXPLAIN 확인 안내, 없으면 idx_bookmark_user(user_srl) 추가와 되돌리기 SQL.",
+      "id": "F5",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/repository/BookmarkRepository.java:34-42",
+        "docs/database/issue-14.sql:124-125"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "flaky-test",
+      "by": "backend-verification",
+      "claim": "동시성 테스트가 300ms sleep과 H2에 의존해 이름대로의 경로를 확실히 지나지 않고, MySQL 공유 락·InnoDB 중복 키 락은 검증하지 못한다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:10:11+00:00",
+          "by": "backend-verification",
+          "reason": "2회차 검증에서 수정·테스트 확인(backend-verification 보고)",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "300ms 안에 INSERT 대기에 들어가지 않으면 exists가 true여서 재판단 경로 없이 통과. H2는 PESSIMISTIC_READ를 FOR UPDATE로 바꿈. 북마크·신고 동시 중복 통합 테스트 없음.",
+      "fix_hint": "sleep 대신 결정적 신호 사용, 북마크·신고 동시 중복 케이스 추가, 장기적으로 MySQL Testcontainers.",
+      "id": "F6",
+      "locations": [
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionIntegrationTest.java:495",
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionIntegrationTest.java:539",
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionIntegrationTest.java:471"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "unhandled-lock-failure",
+      "by": "backend-verification",
+      "claim": "DataIntegrityViolationException만 잡아 InnoDB 데드락(1213)·락 대기 타임아웃(1205)은 500이 된다.",
+      "events": [],
+      "evidence": "데드락·타임아웃은 PessimisticLockingFailureException으로 변환되어 catch 밖. 락 타임아웃 힌트 없음. 기존 FOR UPDATE 경로도 같음.",
+      "fix_hint": "전역 핸들러에서 PessimisticLockingFailureException을 409/503으로 매핑하거나 1회 재시도.",
+      "id": "F7",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionService.java:38",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionService.java:52",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionService.java:66"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "dangling-location-header",
+      "by": "backend-verification",
+      "claim": "신고 201 Location이 가리키는 GET 엔드포인트가 없어 따라가면 404다.",
+      "events": [],
+      "evidence": "PlaceReactionController에 POST /reports만 있음. 수용 기준은 Location 헤더 자체만 요구.",
+      "fix_hint": "관리자 단계에서 단건 조회 GET 추가 또는 예약 경로로 문서화.",
+      "id": "F8",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/controller/PlaceReactionController.java:66"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "minor",
+      "votes": []
+    },
+    {
+      "bug_class": "duplicate-recovery-race",
+      "by": "cross-review-codex",
+      "claim": "같은 회원의 좋아요·북마크 PUT이 UNIQUE 충돌을 일으킨 뒤 DELETE가 끼어들면, 충돌한 PUT이 500을 반환한다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:10:11+00:00",
+          "by": "backend-verification",
+          "reason": "2회차 검증에서 수정·테스트 확인(backend-verification 보고)",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "두 PUT이 모두 반응이 없다고 조회한 뒤 첫 번째 PUT이 커밋하면 두 번째 INSERT는 UNIQUE 위반으로 롤백된다. 복구 트랜잭션이 시작되기 전에 DELETE가 해당 반응을 지우면 두 복구 메서드 모두 `throw cause`에 도달한다. 이 예외를 API 오류로 변환하는 핸들러가 없어 동시 UNIQUE 위반도 멱등 성공해야 한다는 계약이 깨진다.",
+      "fix_hint": "해당 UNIQUE 제약 충돌을 식별하고, 복구 시 반응이 이미 삭제됐다면 새 트랜잭션에서 PUT을 다시 적용한다.",
+      "id": "F9",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionCommandService.java:66",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionCommandService.java:95"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-11T09:14:21+00:00",
+          "by": "finding-verifier-2",
+          "reason": "복구 트랜잭션 전에 같은 회원 DELETE가 커밋되면 throw cause로 500. 발생 틈이 매우 좁고 데이터 손상 없음",
+          "severity": "minor",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-11T09:14:46+00:00",
+          "by": "finding-verifier-1",
+          "reason": "throw cause로 500 경로 존재, 같은 회원 PUT 2+DELETE 1이 수 ms 틈에 겹쳐야 함, DB 일관",
+          "severity": "minor",
+          "vote": "confirm"
+        }
+      ]
+    },
+    {
+      "bug_class": "stale-reaction-count",
+      "by": "cross-review-codex",
+      "claim": "좋아요가 한 건뿐일 때 같은 회원이 동시에 두 번 취소하면, 한 응답에 `liked=false, likeCount=1`이 담길 수 있다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:10:11+00:00",
+          "by": "backend-verification",
+          "reason": "2회차 검증에서 수정·테스트 확인(backend-verification 보고)",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "MySQL 기본 REPEATABLE READ에서 두 요청이 먼저 장소를 조회하면 양쪽 읽기 스냅샷에 좋아요 한 건이 있다. 첫 DELETE가 커밋한 뒤 두 번째 DELETE는 현재 행이 없어 0건을 지운다. 두 번째 트랜잭션은 직접 변경한 행이 없으므로 뒤의 `countByPlace`가 최초 스냅샷의 한 건을 다시 센다. [MySQL 트랜잭션 격리 수준](https://dev.mysql.com/doc/refman/8.0/en/innodb-transaction-isolation-levels.html)",
+      "fix_hint": "취소 후 집계가 앞선 삭제 커밋을 볼 수 있게 하고, 동일 회원의 동시 DELETE 두 건이 모두 0을 반환하는지 MySQL에서 검증한다.",
+      "id": "F10",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionCommandService.java:56",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionCommandService.java:58"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-11T09:14:21+00:00",
+          "by": "finding-verifier-2",
+          "reason": "getPlace 일반 SELECT로 RR 스냅샷 고정, bulk DELETE는 최신을 보지만 countByPlace는 스냅샷을 읽어 낡은 수. 응답 1건 일시적 불일치",
+          "severity": "minor",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-11T09:14:46+00:00",
+          "by": "finding-verifier-1",
+          "reason": "removeLike 첫 쿼리가 일반 findById라 read view 생성, bulk DELETE는 current read, countByPlace는 스냅샷 → 낡은 수. 응답만 일시 오류",
+          "severity": "minor",
+          "vote": "confirm"
+        }
+      ]
+    },
+    {
+      "bug_class": "missing-input-validation",
+      "by": "cross-review-codex",
+      "claim": "신고 사유에 JSON 정수를 보내면 400 대신 해당 순번의 사유로 신고가 접수된다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:10:11+00:00",
+          "by": "backend-verification",
+          "reason": "2회차 검증에서 수정·테스트 확인(backend-verification 보고)",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "`reason`은 `ReportReason`에 직접 바인딩되고 `@NotNull`만 검사한다. Jackson 기본 설정에서 `{\"reason\":2}`는 세 번째 상수인 `SPAM`으로 변환된다. 다른 회원의 아직 신고하지 않은 장소라면 이 요청은 검증을 통과해 201을 반환한다. [Jackson EnumFeature 기본값](https://raw.githubusercontent.com/FasterXML/jackson-databind/3.0/src/main/java/tools/jackson/databind/cfg/EnumFeature.java)",
+      "fix_hint": "신고 사유는 허용된 이름 문자열만 받도록 하고 숫자 `2`와 문자열 `\"2\"`가 모두 공통 400 응답을 내는지 확인한다.",
+      "id": "F11",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceReportRequest.java:17"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-11T09:14:21+00:00",
+          "by": "finding-verifier-2",
+          "reason": "jackson-databind 3.0.4 기본 JsonMapper로 재현: {reason:2}·{reason:\"2\"} → SPAM. 항상 유효 enum이라 데이터 손상·보안 영향 없음",
+          "severity": "minor",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-11T09:14:46+00:00",
+          "by": "finding-verifier-1",
+          "reason": "jackson 3.0.4 FAIL_ON_NUMBERS_FOR_ENUMS 기본 false 재현, Boot·프로젝트 커스터마이저 없음. 유효 enum만 저장",
+          "severity": "minor",
+          "vote": "confirm"
+        }
+      ]
+    },
+    {
+      "bug_class": "incorrect-character-count",
+      "by": "cross-review-codex",
+      "claim": "신고 상세에 이모지처럼 UTF-16 두 칸을 쓰는 문자가 있으면 유효한 500자 이하 입력도 400으로 거절된다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:10:11+00:00",
+          "by": "backend-verification",
+          "reason": "2회차 검증에서 수정·테스트 확인(backend-verification 보고)",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "`@Size`는 Java 문자열의 UTF-16 길이를 검사한다. 예를 들어 `가` 499개와 `😀` 하나는 공백 제거 후 500자지만 검사 길이는 501이다. 같은 장소 도메인의 태그와 검색어는 `codePointCount`로 글자 수를 센다.",
+      "fix_hint": "공백을 제거한 상세의 유니코드 코드 포인트 수를 검사하고, 보조 평면 문자를 포함한 500자와 501자를 경계 테스트에 넣는다.",
+      "id": "F12",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/dto/PlaceReportRequest.java:19"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-11T09:14:21+00:00",
+          "by": "finding-verifier-2",
+          "reason": "@Size는 UTF-16 길이, 컬럼·다른 도메인은 코드 포인트. 가×499+😀 재현 시 400",
+          "severity": "minor",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-11T09:14:46+00:00",
+          "by": "finding-verifier-1",
+          "reason": "@Size UTF-16 vs VARCHAR(500) 코드 포인트, 더 엄격한 쪽으로만 틀림",
+          "severity": "minor",
+          "vote": "confirm"
+        }
+      ]
+    },
+    {
+      "bug_class": "wrong-error-precedence",
+      "by": "cross-review-codex",
+      "claim": "북마크와 PENDING 신고가 함께 있는 장소를 작성자가 삭제하면 계약에 지정한 `ERR_PLACE_HAS_PENDING_REPORTS`를 받을 수 없다.",
+      "events": [],
+      "evidence": "`hasReferences`가 북마크를 발견하면 즉시 `ERR_PLACE_HAS_REFERENCES`를 던져 PENDING 조회에 도달하지 않는다. 삭제는 차단되지만 호출자가 받는 409 오류 코드가 다르다.",
+      "fix_hint": "장소 쓰기 락과 작성자 확인 직후 PENDING 신고를 먼저 검사하고, 그다음에 기존 참조를 검사한다.",
+      "id": "F13",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceService.java:96",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceService.java:99"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-11T09:14:21+00:00",
+          "by": "finding-verifier-2",
+          "reason": "계약은 두 409의 우선순위를 정하지 않았고 둘 다 삭제를 막고 409를 반환. 기존 참조 검사 우선은 '기존 409 유지'와 일치하는 설계 선택",
+          "vote": "reject"
+        },
+        {
+          "at": "2026-12-11T09:14:46+00:00",
+          "by": "finding-verifier-1",
+          "reason": "계약에 우선순위 없음, 두 경우 모두 409로 삭제 차단, 기존 참조 검사 우선은 기존 409 유지와 일치",
+          "vote": "reject"
+        }
+      ]
+    },
+    {
+      "bug_class": "missing-test",
+      "by": "cross-review-codex",
+      "claim": "두 동시성 테스트는 검증 대상인 락 대기와 UNIQUE 충돌이 한 번도 발생하지 않아도 통과한다.",
+      "events": [
+        {
+          "at": "2026-12-11T13:10:11+00:00",
+          "by": "backend-verification",
+          "reason": "2회차 검증에서 수정·테스트 확인(backend-verification 보고)",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "두 테스트 모두 좋아요 서비스 호출 전에 `likeStarted.countDown()`을 실행하고 상대 스레드는 300ms만 기다린다. 신호 직후 좋아요 스레드가 늦게 실행되면 첫 테스트는 이미 삭제된 장소의 일반 404로 통과하고, 둘째 테스트는 이미 커밋된 좋아요를 `existsByPlaceAndUser`가 찾아 통과한다. 기대 응답만으로는 어느 경로를 탔는지 구분할 수 없다.",
+      "fix_hint": "UNIQUE 테스트는 INSERT 전 두 요청이 모두 존재 검사를 마치도록 동기화하고 복구 경로 진입을 확인한다. 삭제 테스트는 실제 락 대기를 확인한 뒤 삭제 트랜잭션을 커밋한다.",
+      "id": "F14",
+      "locations": [
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionIntegrationTest.java:495",
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionIntegrationTest.java:503",
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionIntegrationTest.java:539",
+        "src/test/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionIntegrationTest.java:546"
+      ],
+      "origin": "introduced",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-11T09:14:21+00:00",
+          "by": "finding-verifier-2",
+          "reason": "countDown이 서비스 호출 전이라 300ms 넘게 늦으면 다른 경로로 같은 결과 통과. 테스트 신뢰도 문제, 운영 결함 아님",
+          "severity": "minor",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-11T09:14:46+00:00",
+          "by": "finding-verifier-1",
+          "reason": "300ms 대기만으로 경로 진입 미확인, 늦으면 다른 경로로 같은 결과 통과(거짓 통과)",
+          "severity": "minor",
+          "vote": "confirm"
+        }
+      ]
+    },
+    {
+      "bug_class": "lock-scope",
+      "by": "db-verification",
+      "claim": "deleteByPlaceAndUserId의 회원 서브쿼리가 MySQL RR에서 잠금 읽기라 tb_user에 공유 next-key 락이 걸린다. user_id 인덱스가 없거나 실행 계획이 나쁘면 락 범위가 넓어져 다른 회원의 동시 좋아요가 대기할 수 있다.",
+      "events": [],
+      "evidence": "정적 검토. 확인 SQL: SHOW INDEX FROM tb_user WHERE Column_name='user_id'; EXPLAIN FORMAT=TREE DELETE ... user_srl IN (SELECT user_srl FROM tb_user WHERE user_id='x').",
+      "fix_hint": "세션 principal의 userSrl(UserInfoProvider.getUserSrl)로 l.user.userSrl = :userSrl 비교해 서브쿼리 제거.",
+      "id": "F15",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/repository/PlaceLikeRepository.java:47-53",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceReactionCommandService.java:62"
+      ],
+      "origin": "introduced",
+      "round": 2,
+      "severity": "minor",
+      "votes": []
+    }
+  ],
+  "guides": [
+    {
+      "at": "2026-12-11T13:10:42+00:00",
+      "items": 7,
+      "normalized_sha256": "07db0337c8011f73232e6ff1f7f7a91cb816618662ab5c6b82c21f834ab01b9b",
+      "token": "e09bab78c1d99ac412d2dfd49afe506f0b1378ddc7cefba522ec2293efb17b6b"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-10T22:43:15+00:00",
+      "by": "security-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-10T22:43:46+00:00",
+      "by": "db-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-10T22:45:50+00:00",
+      "by": "backend-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-10T23:59:12+00:00",
+      "blocked": "codex timed out after 540s",
+      "by": "cross-review-codex",
+      "model": "codex",
+      "round": 1,
+      "runtime": "claude"
+    },
+    {
+      "at": "2026-12-11T09:12:19+00:00",
+      "by": "cross-review-codex",
+      "model": "codex",
+      "output_sha256": "11c1c3944f54e5a0e6c52c931bbc53a57492ad7ef1e75ed8fb289c41d88127a1",
+      "round": 1,
+      "runtime": "claude"
+    },
+    {
+      "at": "2026-12-11T13:08:41+00:00",
+      "by": "db-verification",
+      "round": 2
+    },
+    {
+      "at": "2026-12-11T13:09:22+00:00",
+      "by": "security-verification",
+      "round": 2
+    },
+    {
+      "at": "2026-12-11T13:10:11+00:00",
+      "by": "backend-verification",
+      "round": 2
+    }
+  ],
+  "rounds": [
+    1,
+    2
+  ],
+  "task_id": "issue14-reactions",
+  "tier": "HIGH"
+}

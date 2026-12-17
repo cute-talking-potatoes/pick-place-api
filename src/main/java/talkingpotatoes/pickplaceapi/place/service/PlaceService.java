@@ -2,10 +2,7 @@ package talkingpotatoes.pickplaceapi.place.service;
 
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.*;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -21,12 +18,17 @@ import talkingpotatoes.pickplaceapi.file.service.FileService;
 import talkingpotatoes.pickplaceapi.global.exception.FileException;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
+import talkingpotatoes.pickplaceapi.place.domain.ReportStatus;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
 import talkingpotatoes.pickplaceapi.place.dto.MapBound;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceSearchCondition;
+import talkingpotatoes.pickplaceapi.place.repository.BookmarkRepository;
+import talkingpotatoes.pickplaceapi.place.repository.PlaceLikeRepository;
+import talkingpotatoes.pickplaceapi.place.repository.PlaceReportRepository;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
 
 /**
@@ -44,6 +46,10 @@ public class PlaceService {
     private final PhotoFileRepository photoFileRepository;
     private final FileService fileService;
     private final FileDownloadService fileDownloadService;
+    private final PlaceMarkerAssembler placeMarkerAssembler;
+    private final PlaceLikeRepository placeLikeRepository;
+    private final PlaceReportRepository placeReportRepository;
+    private final BookmarkRepository bookmarkRepository;
 
     /**
      * 장소 등록
@@ -76,9 +82,11 @@ public class PlaceService {
      * <pre>
      *  - 작성자 권한을 먼저 확인한다.
      *  - 북마크·후기·사진(tb_bookmark, tb_place_review, tb_photo)이 장소를 참조하면 삭제하지 않는다. (ERR_PLACE_HAS_REFERENCES)
+     *  - 처리 대기(PENDING) 신고가 있으면 삭제하지 않는다. (ERR_PLACE_HAS_PENDING_REPORTS)
+     *  - 좋아요와 처리·반려된 신고는 장소와 함께 삭제한다.
      *  - 장소 사진(tb_photo_file)과 파일(tb_file) 행을 삭제한 뒤 장소를 삭제한다.
      *  - 디스크 파일은 트랜잭션 커밋 이후에만 삭제된다. (롤백 시 유지)
-     *  - 장소 행을 쓰기 락으로 조회해 동시에 실행되는 사진 추가(updatePlace)와 직렬화한다.
+     *  - 장소 행을 쓰기 락으로 조회해 동시에 실행되는 사진 추가(updatePlace), 반응 추가(공유 락)와 직렬화한다.
      * </pre>
      */
     @Transactional
@@ -88,6 +96,11 @@ public class PlaceService {
         if (placeRepository.hasReferences(place)) {
             throw new PlaceException(ERR_PLACE_HAS_REFERENCES);
         }
+        if (placeReportRepository.existsByPlaceAndReportStatus(place, ReportStatus.PENDING)) {
+            throw new PlaceException(ERR_PLACE_HAS_PENDING_REPORTS);
+        }
+        placeLikeRepository.deleteAllByPlace(place);
+        placeReportRepository.deleteAllByPlaceAndReportStatusNot(place, ReportStatus.PENDING); // 위에서 PENDING 없음을 확인
         fileService.deletePlacePhotos(place); // 장소 사진·파일 정리 (FK 참조 행을 먼저 삭제)
         placeRepository.delete(place);
     }
@@ -111,16 +124,11 @@ public class PlaceService {
         fileService.deletePlacePhoto(photoFile);
     }
 
-    public List<PlaceMarkerResponse> findPlacesInMap(MapBound bound) {
-        List<Place> places = placeRepository.findVisiblePlacesInBounds(bound);
-        Map<Long, List<PhotoFile>> photoFileMap = findPhotoFilesByPlace(places);
-
-        return places.stream()
-                .map(place -> new PlaceMarkerResponse(
-                        place,
-                        photoFileMap.getOrDefault(place.getPlSrl(), List.of())
-                ))
-                .toList();
+    /** 지도 영역과 검색 조건(검색어·태그)에 맞는 장소 마커를 태그·사진·좋아요 수와 함께 조회한다. */
+    @Transactional(readOnly = true)
+    public List<PlaceMarkerResponse> findPlacesInMap(MapBound bound, PlaceSearchCondition condition) {
+        List<Place> places = placeRepository.findVisiblePlacesInBounds(bound, condition);
+        return placeMarkerAssembler.toMarkers(places);
     }
 
     /**
@@ -129,14 +137,23 @@ public class PlaceService {
      *  - 락 없이 조회한다. (읽기 전용 트랜잭션)
      *  - 사진은 장소 1건 기준 JOIN FETCH 쿼리 1회로 photoFileSrl 오름차순 조회한다.
      *  - 작성자 아이디는 응답에 넣지 않고, 현재 사용자가 작성자인지만 isOwner로 내려준다.
+     *  - 좋아요 수와 현재 사용자의 좋아요·북마크 여부를 함께 내려준다.
      * </pre>
      */
     @Transactional(readOnly = true)
     public PlaceDetailResponse findPlaceDetail(Long plSrl) {
         Place place = getPlace(plSrl);
         List<PhotoFile> photoFiles = photoFileRepository.findByPlaceWithFile(place);
-        boolean isOwner = userInfoProvider.getUserId().equals(place.getCreatedBy());
-        return new PlaceDetailResponse(place, photoFiles, isOwner);
+        String userId = userInfoProvider.getUserId();
+        boolean isOwner = userId.equals(place.getCreatedBy());
+        return new PlaceDetailResponse(
+                place,
+                photoFiles,
+                isOwner,
+                placeLikeRepository.countByPlace(place),
+                placeLikeRepository.existsByPlaceAndUserUserId(place, userId),
+                bookmarkRepository.existsByPlaceAndUserUserId(place, userId)
+        );
     }
 
     /**
@@ -158,25 +175,21 @@ public class PlaceService {
         }
     }
 
+    /** 노출 중(ACTIVE)인 장소를 읽는다. 없거나 숨김·삭제된 장소는 작성자에게도 404다. */
     private Place getPlace(Long placeId) {
-        return placeRepository.findById(placeId).orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
+        return placeRepository.findById(placeId)
+                .filter(Place::isActive)
+                .orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
     }
 
+    /** 노출 중(ACTIVE)인 장소를 쓰기 락으로 읽는다. 관리자 숨김·삭제가 먼저 커밋됐으면 락을 얻은 뒤 404다. */
     private Place getPlaceForUpdate(Long placeId) {
         return placeRepository.findByIdForUpdate(placeId)
+                .filter(Place::isActive)
                 .orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
     }
 
     private boolean hasFiles(List<MultipartFile> files) {
         return files != null && !files.isEmpty();
-    }
-
-    private Map<Long, List<PhotoFile>> findPhotoFilesByPlace(List<Place> places) {
-        if (places.isEmpty()) {
-            return Collections.emptyMap();
-        }
-
-        return photoFileRepository.findByPlaceInWithFile(places).stream()
-                .collect(Collectors.groupingBy(photoFile -> photoFile.getPlace().getPlSrl()));
     }
 }

@@ -1,0 +1,153 @@
+{
+  "activity_key": "0f5539e9007111222e1fc37352b2c5113274947b87e886df5b99615e90f0019c",
+  "approval_ready": true,
+  "checks": {
+    "api-contract-tests": "passed",
+    "build": "passed",
+    "concurrency-review": "passed",
+    "cross-review": "passed",
+    "db-review": "passed",
+    "dependency-scan": "waived",
+    "findings": "passed",
+    "injection-review": "passed",
+    "integration-tests": "passed",
+    "lint": "passed",
+    "risk-floor": "passed",
+    "sast": "passed",
+    "secrets-scan": "waived",
+    "unit-tests": "passed",
+    "user-approval": "approved"
+  },
+  "conditional": [
+    "db-review"
+  ],
+  "evaluated_at": "2026-12-11T13:40:32+00:00",
+  "findings": [
+    {
+      "id": "F1",
+      "origin": "pre-existing",
+      "severity": "minor",
+      "state": "confirmed"
+    },
+    {
+      "id": "F2",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F3",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "confirmed"
+    },
+    {
+      "id": "F4",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F5",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F6",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F7",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "confirmed"
+    },
+    {
+      "id": "F8",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "confirmed"
+    },
+    {
+      "id": "F9",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F10",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F11",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F12",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F13",
+      "origin": "introduced",
+      "severity": "important",
+      "state": "rejected"
+    },
+    {
+      "id": "F14",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "resolved"
+    },
+    {
+      "id": "F15",
+      "origin": "introduced",
+      "severity": "minor",
+      "state": "confirmed"
+    }
+  ],
+  "logs": {
+    "api-contract-tests": "api-contract-tests.20261211T130929Z-588ac6.log",
+    "build": "build.20261211T130908Z-155a78.log",
+    "concurrency-review": "concurrency-review.20261211T130945Z-be62ce.log",
+    "db-review": "db-review.20261211T130821Z-3b5f2d.log",
+    "dependency-scan": "dependency-scan.20261211T130843Z-5c4975.log",
+    "injection-review": "injection-review.20261211T130902Z-e6149a.log",
+    "integration-tests": "integration-tests.20261211T130923Z-8817c8.log",
+    "lint": "lint.20261211T130904Z-6eb922.log",
+    "sast": "sast.20261211T130751Z-d6e9d8.log",
+    "secrets-scan": "secrets-scan.20261211T130755Z-69052d.log",
+    "unit-tests": "unit-tests.20261211T130749Z-08f445.log"
+  },
+  "not_applicable": {},
+  "risk_floor": {
+    "base": "round 0 2026-12-10T13:23:38+00:00 @ 4ec05a56e215",
+    "before_round0": 9,
+    "excluded": 0,
+    "reason": null,
+    "reasons": [],
+    "state": "judged",
+    "tier": "LOW",
+    "warnings": [
+      "ignored in 위험 경로: \"없음\"",
+      "ignored in 위험 경로: \"없음(JPA 엔티티 변경 `**/domain/**`은 스키마에 영향)\"",
+      "ignored in 위험 경로: \"파일 업로드 `file/**\""
+    ]
+  },
+  "status": "PASSED",
+  "task_id": "issue14-reactions",
+  "tier": "HIGH",
+  "waive_reason": "사용자 승인(2026-12-10, #14 남은 단계까지): dependency-scan은 기존 Spring Boot 4.0.3 취약점(#24, pre-existing), secrets-scan은 커밋 안 된 docs/project/·evidence 파일 오탐",
+  "waived": [
+    "dependency-scan",
+    "secrets-scan"
+  ]
+}
