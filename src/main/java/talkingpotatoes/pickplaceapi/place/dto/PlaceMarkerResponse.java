@@ -56,8 +56,13 @@ public record PlaceMarkerResponse(
                     photoFile.getFile().getFileSrl(),
                     photoFile.getFile().getFileNm(),
                     photoFile.getFile().getFileExtension(),
-                    "/api/place/photos/" + photoFile.getPhotoFileSrl()
+                    imageUrlOf(photoFile)
             );
+        }
+
+        /** 장소 범위 사진 조회 경로(GET /api/places/{plSrl}/photos/{photoFileSrl})를 만든다. */
+        private static String imageUrlOf(PhotoFile photoFile) {
+            return "/api/places/" + photoFile.getPlace().getPlSrl() + "/photos/" + photoFile.getPhotoFileSrl();
         }
     }
 }

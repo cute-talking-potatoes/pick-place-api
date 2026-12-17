@@ -1,0 +1,185 @@
+{
+  "approvals": [
+    {
+      "at": "2026-12-10T12:48:47+00:00",
+      "findings": 3,
+      "guide_sha256": "412dab2e1dd43948e0e1c03a7c14497430c696899c8c8cbe505887ac07ff4cc1",
+      "reason": "승인",
+      "reviews": 6,
+      "token": "53aae0af55d191fe97bff93508a22874c7601f97d079ca5c4a86b424758ae4db"
+    }
+  ],
+  "completed": {
+    "activity_key": "d7c1db08343021e2550bfa96301445abc217e98dbce1331a13fda3d99fad8df3",
+    "at": "2026-12-10T12:48:47+00:00",
+    "tier": "HIGH",
+    "token": "53aae0af55d191fe97bff93508a22874c7601f97d079ca5c4a86b424758ae4db"
+  },
+  "findings": [
+    {
+      "bug_class": "wrong-behavior",
+      "by": "cross-review-codex",
+      "claim": "사진이 해당 장소에 등록되어 있어도 디스크에서 원본이 사라진 경우, 사진 GET 요청은 404 대신 400을 반환한다.",
+      "events": [
+        {
+          "at": "2026-12-10T12:41:43+00:00",
+          "by": "backend-verification",
+          "reason": "PlaceService.displayPhoto에서 ERR_FILE_NOT_EXIST만 ERR_PLACE_PHOTO_NOT_FOUND(404)로 변환, 테스트 2건 통과",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "장소와 사진 행을 찾은 뒤 displayImage가 validateExists를 호출한다. 원본 경로에 파일이 없으면 ERR_FILE_NOT_EXIST가 발생하고, 이 예외 코드의 기본 상태는 BAD_REQUEST다. GlobalExceptionHandler는 해당 상태를 그대로 응답한다.",
+      "fix_hint": "장소 사진 표시 경로에서 원본 파일 부재를 ERR_PLACE_PHOTO_NOT_FOUND로 변환하고, 사진 행만 남은 경우의 404 응답을 검증한다.",
+      "id": "F1",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/service/PlaceService.java:149",
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/FileDownloadService.java:58",
+        "src/main/java/talkingpotatoes/pickplaceapi/file/service/LocalFileStorageService.java:123",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/ExceptionCode.java:27",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/exception/ExceptionCode.java:63"
+      ],
+      "origin": "pre-existing",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-10T12:35:05+00:00",
+          "by": "finding-verifier-1",
+          "reason": "코드 경로 확인: 행은 있고 디스크 파일이 없으면 ERR_FILE_NOT_EXIST(기본 BAD_REQUEST)로 400. main에도 동일(pre-existing). DB·디스크 불일치에서만 생겨 minor",
+          "severity": "minor",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-10T12:35:32+00:00",
+          "by": "finding-verifier-2",
+          "reason": "displayImage→validateExists→ERR_FILE_NOT_EXIST(기본 BAD_REQUEST)로 400 확인. main과 동일(pre-existing). DB·디스크 불일치 장애에서만 생겨 minor",
+          "severity": "minor",
+          "vote": "confirm"
+        }
+      ]
+    },
+    {
+      "bug_class": "inconsistent-error-response",
+      "by": "cross-review-codex",
+      "claim": "장소 등록과 수정에서 필수 multipart 파트인 request를 빠뜨리면 400 응답에 공통 오류 코드와 success 필드가 없다.",
+      "events": [
+        {
+          "at": "2026-12-10T12:41:43+00:00",
+          "by": "backend-verification",
+          "reason": "MissingServletRequestPartException 처리기 추가, POST·PATCH request 파트 누락 400 공통 형식 테스트 통과",
+          "round": 2,
+          "type": "fixed"
+        }
+      ],
+      "evidence": "POST와 PATCH 모두 @RequestPart(\"request\")를 필수로 선언한다. files만 담긴 유효한 multipart 요청에서는 Spring이 MissingServletRequestPartException을 발생시킨다. 누락 처리기는 MissingServletRequestParameterException만 받아서 이 요청은 ApiResponse를 거치지 않는다.",
+      "fix_hint": "MissingServletRequestPartException도 ERR_REQUEST_MISSING_PARAMETER로 처리하고, request 파트를 생략한 POST와 PATCH의 응답 본문을 MockMvc로 검증한다.",
+      "id": "F2",
+      "locations": [
+        "src/main/java/talkingpotatoes/pickplaceapi/place/controller/PlaceController.java:66",
+        "src/main/java/talkingpotatoes/pickplaceapi/place/controller/PlaceController.java:77",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandler.java:53",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandler.java:28",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandler.java:49",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/GlobalExceptionHandler.java:67",
+        "src/main/java/talkingpotatoes/pickplaceapi/global/api/ApiResponse.java:62"
+      ],
+      "origin": "pre-existing",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-10T12:35:05+00:00",
+          "by": "finding-verifier-1",
+          "reason": "@RequestPart(request) 누락 시 MissingServletRequestPartException은 MissingServletRequestParameterException과 계층이 달라 처리기 미적용, ApiResponse 형식 아님. main에도 동일(pre-existing). 수용 기준의 빈틈이라 important 유지",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-10T12:35:32+00:00",
+          "by": "finding-verifier-2",
+          "reason": "MissingServletRequestPartException 처리기 없음 확인, 기본 400(/error)으로 ApiResponse 형식 아님. main부터 동일(pre-existing). 정상 프론트는 항상 request 파트를 보내므로 minor",
+          "severity": "minor",
+          "vote": "confirm"
+        }
+      ]
+    },
+    {
+      "bug_class": "vulnerable-dependency",
+      "by": "security-verification",
+      "claim": "Spring Boot 4.0.3 기반 런타임 의존성(tomcat-embed-core 11.0.18, spring-boot 4.0.3, spring-security-web/config 7.0.3, spring-webmvc, spring-expression 7.0.5, spring-data-commons, jackson-core 3.0.4, jackson-databind)에 알려진 HIGH 26·CRITICAL 11건이 있다. 이번 변경은 의존성을 바꾸지 않았다.",
+      "events": [],
+      "evidence": "dependency-scan.20261210T123237Z-78bdd2.log: trivy rootfs build/libs/pick-place-api-0.0.1-SNAPSHOT.jar → Total: 37 (HIGH: 26, CRITICAL: 11), 예: tomcat-embed-core CVE-2026-41293 CRITICAL (fixed 11.0.22), spring-boot CRITICAL (fixed 4.0.6). git diff b430073 -- build.gradle settings.gradle gradle 결과 없음.",
+      "fix_hint": "별도 이슈로 Spring Boot를 4.0.6 이상으로 올리고 다시 스캔한다.",
+      "id": "F3",
+      "locations": [
+        "build.gradle:4"
+      ],
+      "origin": "pre-existing",
+      "round": 1,
+      "severity": "important",
+      "votes": [
+        {
+          "at": "2026-12-10T12:35:38+00:00",
+          "by": "finding-verifier-1",
+          "reason": "스캔 로그 jar 37건(HIGH 26, CRITICAL 11) 확인, build.gradle 4.0.3 고정, 의존성 diff 없음(pre-existing). 런타임 CRITICAL이라 important 유지. 4.0.6만으로 부족할 수 있어 최신 4.0.x+관리 버전 override 필요",
+          "vote": "confirm"
+        },
+        {
+          "at": "2026-12-10T12:36:05+00:00",
+          "by": "finding-verifier-2",
+          "reason": "로그 jar 스캔 37건(HIGH 26, CRITICAL 11) 일치, 의존성 diff 없음(pre-existing). 런타임 보안 우회·원격 공격 CRITICAL이라 important. 이슈 범위 밖, 별도 이슈",
+          "vote": "confirm"
+        }
+      ]
+    }
+  ],
+  "guides": [
+    {
+      "at": "2026-12-10T12:43:32+00:00",
+      "items": 6,
+      "normalized_sha256": "d97f2f24985bc8d6e866dc5acc178a0af688d6aafde41d5d2ce80f982e7fb435",
+      "token": "53aae0af55d191fe97bff93508a22874c7601f97d079ca5c4a86b424758ae4db"
+    }
+  ],
+  "reviews": [
+    {
+      "at": "2026-12-10T12:31:32+00:00",
+      "by": "backend-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-10T12:33:27+00:00",
+      "by": "cross-review-codex",
+      "model": "codex",
+      "output_sha256": "7660c2875e7235458fed374b093f49bd8bc4d14393e835752faa2f62ce1064a6",
+      "round": 1,
+      "runtime": "claude"
+    },
+    {
+      "at": "2026-12-10T12:34:20+00:00",
+      "by": "security-verification",
+      "round": 1
+    },
+    {
+      "at": "2026-12-10T12:35:32+00:00",
+      "by": "finding-verifier-2",
+      "round": 1
+    },
+    {
+      "at": "2026-12-10T12:41:29+00:00",
+      "by": "security-verification",
+      "round": 2
+    },
+    {
+      "at": "2026-12-10T12:41:43+00:00",
+      "by": "backend-verification",
+      "round": 2
+    }
+  ],
+  "rounds": [
+    1,
+    2
+  ],
+  "task_id": "issue18-rest-api-v2",
+  "tier": "HIGH"
+}

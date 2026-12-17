@@ -24,6 +24,11 @@ public record MapBound(
             throw new PlaceException(ERR_PLACE_INVALID_MAP);
         }
 
+        // 쿼리 파라미터 "NaN"은 Double로 변환되고 범위 비교(<, >)를 모두 통과하므로 따로 막는다.
+        if (swLat.isNaN() || swLng.isNaN() || neLat.isNaN() || neLng.isNaN()) {
+            throw new PlaceException(ERR_PLACE_INVALID_MAP);
+        }
+
         Place.isValidLatitude(swLat);
         Place.isValidLatitude(neLat);
         Place.isValidLongitude(swLng);

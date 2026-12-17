@@ -1,7 +1,5 @@
 package talkingpotatoes.pickplaceapi.user.dto;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import lombok.Builder;
 import lombok.Getter;
 import talkingpotatoes.pickplaceapi.user.domain.entity.User;
@@ -14,7 +12,6 @@ import talkingpotatoes.pickplaceapi.user.domain.entity.User;
 @Getter
 @Builder
 public class AuthResponse {
-    @JsonProperty("user_id")
     private String userId;
     private String nickname;
     private String email;

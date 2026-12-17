@@ -1,5 +1,7 @@
 package talkingpotatoes.pickplaceapi.global.api;
 
+import java.net.URI;
+
 import org.springframework.http.ResponseEntity;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -50,6 +52,11 @@ public class ApiResponse<T> {
 
     public static ResponseEntity<ApiResponse<Void>> ok(SuccessCode code) {
         return ok(code.getMessage());
+    }
+
+    /** 리소스 생성 성공 응답(201 Created + Location 헤더)을 만든다. */
+    public static <T> ResponseEntity<ApiResponse<T>> created(URI location, SuccessCode code, T data) {
+        return ResponseEntity.created(location).body(success(code.getMessage(), data));
     }
 
     public static <T> ApiResponse<T> error(String message, T data) {

@@ -1,7 +1,10 @@
 package talkingpotatoes.pickplaceapi.place.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.ERR_PLACE_PHOTO_NOT_FOUND;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
@@ -13,12 +16,16 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -159,7 +166,8 @@ class PlaceDetailIntegrationTest {
                 () -> assertEquals("photo-2.jpg", result.photos().get(1).fileName()),
                 () -> assertEquals(".jpg", result.photos().get(0).fileExtension()),
                 () -> assertNotNull(result.photos().get(0).fileSrl()),
-                () -> assertEquals("/api/place/photos/" + savedPhotoFileSrls.get(0), result.photos().get(0).imageUrl()),
+                () -> assertEquals("/api/places/" + plSrl + "/photos/" + savedPhotoFileSrls.get(0),
+                        result.photos().get(0).imageUrl()),
                 () -> assertEquals(1, executionCountOf(statistics, "pf.place = :place"), "사진은 JOIN FETCH 1회로 조회한다"),
                 () -> assertEquals(0, statistics.getEntityFetchCount(), "지연 로딩 추가 조회(N+1)가 없어야 한다")
         );
@@ -185,11 +193,46 @@ class PlaceDetailIntegrationTest {
         assertThrows(PlaceException.class, () -> placeService.findPlaceDetail(Long.MAX_VALUE));
     }
 
+    @Test
+    void 장소사진을_장소범위_경로로_조회하면_이미지리소스와_헤더를_반환한다(@TempDir Path tempDir) throws Exception {
+        // Given
+        Path imagePath = Files.write(tempDir.resolve("photo.jpg"), new byte[] {(byte)0xFF, (byte)0xD8, (byte)0xFF});
+        Long plSrl = savePlaceWithPhotos(1, imagePath.toString());
+        Long photoFileSrl = photoFileRepository.findAll().get(0).getPhotoFileSrl();
+        HttpHeaders headers = new HttpHeaders();
+
+        // When
+        Resource resource = placeService.displayPhoto(plSrl, photoFileSrl, headers);
+
+        // Then
+        assertTrue(resource.exists());
+        assertEquals("image/jpeg", headers.getFirst(HttpHeaders.CONTENT_TYPE));
+        assertEquals("3", headers.getFirst(HttpHeaders.CONTENT_LENGTH));
+    }
+
+    @Test
+    void 다른장소의_사진번호로_사진을_조회하면_실DB에서도_ERR_PLACE_PHOTO_NOT_FOUND다() {
+        // Given - 첫 장소에는 사진이 없고, 둘째 장소의 사진 번호로 첫 장소 경로를 조회한다
+        Long emptyPlaceSrl = savePlaceWithPhotos(0);
+        savePlaceWithPhotos(1);
+        Long otherPlacePhotoSrl = photoFileRepository.findAll().get(0).getPhotoFileSrl();
+
+        // When & Then
+        PlaceException exception = assertThrows(PlaceException.class,
+                () -> placeService.displayPhoto(emptyPlaceSrl, otherPlacePhotoSrl, new HttpHeaders()));
+        assertEquals(ERR_PLACE_PHOTO_NOT_FOUND.name(), exception.getCode());
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
+    }
+
     private Long savePlaceWithPhotos(int photoCount) {
+        return savePlaceWithPhotos(photoCount, null);
+    }
+
+    private Long savePlaceWithPhotos(int photoCount, String fileSrc) {
         Long plSrl = transactionTemplate.execute(status -> {
-            User writer = userRepository.save(
+            User writer = userRepository.findByUserId(WRITER_ID).orElseGet(() -> userRepository.save(
                     User.createLocalUser(WRITER_ID, "writer@example.com", "dummy-hash", "작성자", LocalDateTime.now())
-            );
+            ));
             Place place = placeRepository.save(new Place(new PlaceRequest(
                     "경복궁", "설명", "서울 종로구 사직로 161 경복궁", "광화문", "03045", 37.5786111111, 126.9772222222
             )));
@@ -199,7 +242,7 @@ class PlaceDetailIntegrationTest {
                 File file = fileRepository.save(File.builder()
                         .user(writer)
                         .fileNm("photo-" + i + ".jpg")
-                        .fileSrc("/not-used/photo-" + i)
+                        .fileSrc(fileSrc != null ? fileSrc : "/not-used/photo-" + i)
                         .fileExtension(".jpg")
                         .uploadedAt(LocalDateTime.now())
                         .fileManageSrl(uuid)

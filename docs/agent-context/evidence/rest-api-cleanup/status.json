@@ -1,0 +1,7 @@
+{
+  "abandoned": {
+    "at": "2026-12-10T12:23:15+00:00",
+    "reason": "사용자: 그만두고 새로 시작 (최신 main 기준 새 작업 issue18-rest-api로 기준점 재설정)"
+  },
+  "task_id": "rest-api-cleanup"
+}

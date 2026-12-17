@@ -18,6 +18,7 @@ import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
 import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
 import talkingpotatoes.pickplaceapi.file.service.FileDownloadService;
 import talkingpotatoes.pickplaceapi.file.service.FileService;
+import talkingpotatoes.pickplaceapi.global.exception.FileException;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
@@ -138,10 +139,23 @@ public class PlaceService {
         return new PlaceDetailResponse(place, photoFiles, isOwner);
     }
 
-    public Resource displayPhoto(Long photoFileSrl, HttpHeaders headers) {
-        PhotoFile photoFile = photoFileRepository.findByPhotoFileSrlWithFile(photoFileSrl)
-                .orElseThrow(() -> new PlaceException(ERR_PLACE_NOT_FOUND));
-        return fileDownloadService.displayImage(photoFile.getFile(), headers);
+    /**
+     * 장소 사진을 화면 표시용 리소스로 조회한다. 사진은 해당 장소 범위 안에서만 찾는다(다른 장소 사진 번호·원본 파일 부재면 404).
+     */
+    @Transactional(readOnly = true)
+    public Resource displayPhoto(Long plSrl, Long photoFileSrl, HttpHeaders headers) {
+        Place place = getPlace(plSrl);
+        PhotoFile photoFile = photoFileRepository.findByPhotoFileSrlAndPlaceWithFile(photoFileSrl, place)
+                .orElseThrow(() -> new PlaceException(ERR_PLACE_PHOTO_NOT_FOUND));
+        try {
+            return fileDownloadService.displayImage(photoFile.getFile(), headers);
+        } catch (FileException exception) {
+            // 사진 행은 있으나 디스크 원본이 없으면 공통 코드(400) 대신 404로 응답한다. 그 외 파일 예외는 그대로 전파한다.
+            if (ERR_FILE_NOT_EXIST.name().equals(exception.getCode())) {
+                throw new PlaceException(ERR_PLACE_PHOTO_NOT_FOUND);
+            }
+            throw exception;
+        }
     }
 
     private Place getPlace(Long placeId) {
