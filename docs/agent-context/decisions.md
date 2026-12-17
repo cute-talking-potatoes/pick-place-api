@@ -2,6 +2,14 @@
 
 새 결정은 맨 위에 추가한다. 오케스트레이터는 작업을 마칠 때 주요 결정을 이 형식으로 기록한다.
 
+## 2026-12-17 — PR #26 리뷰 대응: 관리자 신고 목록 페이지 경계 (pr26-review-paging)
+
+- 배경: PR #26 리뷰(naayoung, 2026-12-16). `GET /api/admin/reports`의 오프셋 검사가 `page × size > Integer.MAX_VALUE`라 `page=2147483647&size=1`이 통과했고, Spring Data `Page.hasNext()`의 `page + 1`이 넘쳐 빈 목록에도 `hasNext=true`를 돌려줬다. 기존 컨트롤러 테스트가 이 값을 200으로 고정하고 있었다.
+- 결정: 조건을 `>=`로 바꿔 같은 값도 400 `ERR_PLACE_INVALID_PAGE`로 막는다(PR #23과 같은 규칙). 단위 테스트 `AdminReportSearchConditionTest`를 추가하고 컨트롤러 테스트의 허용 경계를 `(MAX-1, 1)`로 옮겼다.
+- 고려한 대안: page 상한을 따로 두기 — 다른 목록과 규칙이 달라져 기각.
+- 영향과 후속 작업: 다른 page·size 검증 경로는 없다(추천은 page 0 고정, 북마크 목록은 페이지 없음). 같은 리뷰의 추천 API·`tb_place_tag` 스키마 충돌(#23)은 #26을 막지 않는 지적이라 코드 변경 없이 PR #28 문서(03·06·07 등)에 통합 과제로 적었다.
+- 관련 task_id와 증거 경로: `pr26-review-paging` — `docs/agent-context/evidence/pr26-review-paging/` (LOW, H2 테스트 392건·Checkstyle·build 통과, Codex 교차 리뷰 지적 없음, F1 minor(PR #28 문서 문구) 해결, GATE: PASSED)
+
 ## 2026-12-12 — 이슈 #14 4단계: 관리자 신고 검토·장소 숨김·정책 위반 삭제 (issue14-admin)
 
 - 배경: 이슈 #14 "관리자 기능" 항목과 "삭제·숨김 장소는 일반 사용자에게 노출되지 않아야 함" 비기능 요구.

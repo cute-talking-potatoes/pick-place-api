@@ -143,16 +143,18 @@ class AdminPlaceControllerTest {
         given(adminReportService.findReports(any(AdminReportSearchCondition.class)))
                 .willReturn(new AdminReportPageResponse(List.of(), 0, 50, 0, 0, false));
 
-        // When & Then - 42949672 * 50 = 2147483600, 2147483647 * 1 = Integer.MAX_VALUE 는 허용
+        // When & Then - 42949672 * 50 = 2147483600, 2147483646 * 1 = Integer.MAX_VALUE - 1 은 허용
         mockMvc.perform(get("/api/admin/reports").param("page", "42949672").param("size", "50")
                         .with(loginAs(UserRole.ADMIN)))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/api/admin/reports").param("page", String.valueOf(Integer.MAX_VALUE))
+        mockMvc.perform(get("/api/admin/reports").param("page", String.valueOf(Integer.MAX_VALUE - 1))
                         .param("size", "1").with(loginAs(UserRole.ADMIN)))
                 .andExpect(status().isOk());
         // 42949673 * 50 = 2147483650, 1073741824 * 2 = 2147483648 은 오프셋 초과라 400
+        // 2147483647 * 1 = Integer.MAX_VALUE 도 page + 1 이 넘쳐 hasNext가 틀어지므로 400
         String maxPage = String.valueOf(Integer.MAX_VALUE);
-        for (String[] param : new String[][] {{"42949673", "50"}, {"1073741824", "2"}, {maxPage, "50"}}) {
+        String[][] overflowParams = {{"42949673", "50"}, {"1073741824", "2"}, {maxPage, "50"}, {maxPage, "1"}};
+        for (String[] param : overflowParams) {
             mockMvc.perform(get("/api/admin/reports").param("page", param[0]).param("size", param[1])
                             .with(loginAs(UserRole.ADMIN)))
                     .andExpect(status().isBadRequest())

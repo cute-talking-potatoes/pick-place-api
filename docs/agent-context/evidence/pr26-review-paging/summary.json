@@ -1,0 +1,35 @@
+{
+  "checks": {
+    "build": {
+      "command": "./gradlew --no-daemon build -x test",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "build.20261217T105814Z-279a35.log",
+      "log_sha256": "b4a9b744a95718a7c3dd875f9fb905f344d8efc15a97a117a155dedffdc9460a",
+      "recorded_at": "2026-12-17T10:58:14+00:00",
+      "status": "passed",
+      "worktree": "959057c1b3344da2c83fc5b92834c65b5647f17ad8de1df5d00b61674fe7c0dd"
+    },
+    "lint": {
+      "command": "./gradlew --no-daemon checkstyleMain checkstyleTest --rerun-tasks",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "lint.20261217T105810Z-b6bd64.log",
+      "log_sha256": "0b08ab316dde756b8e98475ea0828e4bbcf822032f038b8338d3f95d7c1ca771",
+      "recorded_at": "2026-12-17T10:58:10+00:00",
+      "status": "passed",
+      "worktree": "959057c1b3344da2c83fc5b92834c65b5647f17ad8de1df5d00b61674fe7c0dd"
+    },
+    "unit-tests": {
+      "command": "./gradlew --no-daemon test --rerun --tests talkingpotatoes.pickplaceapi.place.* --tests talkingpotatoes.pickplaceapi.file.* --tests talkingpotatoes.pickplaceapi.global.* --tests talkingpotatoes.pickplaceapi.user.*",
+      "exit_code": 0,
+      "kind": "command",
+      "log": "unit-tests.20261217T105802Z-20fc20.log",
+      "log_sha256": "be17ab619c05851bef89288a837b796e80bc4db5d06a14c64a504bf724252d80",
+      "recorded_at": "2026-12-17T10:58:02+00:00",
+      "status": "passed",
+      "worktree": "959057c1b3344da2c83fc5b92834c65b5647f17ad8de1df5d00b61674fe7c0dd"
+    }
+  },
+  "task_id": "pr26-review-paging"
+}

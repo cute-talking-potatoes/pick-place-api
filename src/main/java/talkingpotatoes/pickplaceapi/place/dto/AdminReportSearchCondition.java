@@ -30,7 +30,8 @@ public record AdminReportSearchCondition(
             throw new PlaceException(ExceptionCode.ERR_PLACE_INVALID_PAGE);
         }
         // Spring Data JPA는 int 범위를 넘는 오프셋에 InvalidDataAccessApiUsageException(500)을 던지므로 미리 400으로 막는다.
-        if ((long)validPage * validSize > Integer.MAX_VALUE) {
+        // 같은 값(page=Integer.MAX_VALUE, size=1)도 Page.hasNext()의 page + 1 이 음수로 넘쳐 빈 목록에 true가 되므로 막는다.
+        if ((long)validPage * validSize >= Integer.MAX_VALUE) {
             throw new PlaceException(ExceptionCode.ERR_PLACE_INVALID_PAGE);
         }
         return new AdminReportSearchCondition(parseStatus(status), validPage, validSize);
