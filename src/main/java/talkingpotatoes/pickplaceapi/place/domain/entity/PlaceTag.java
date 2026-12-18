@@ -1,6 +1,7 @@
 package talkingpotatoes.pickplaceapi.place.domain.entity;
 
 import java.util.Objects;
+import java.util.Optional;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -24,12 +25,22 @@ public class PlaceTag {
     private String value;
 
     public PlaceTag(PreferenceCategory category, String value) {
-        if (category == null || category == PreferenceCategory.MOOD
-                || value == null || value.isBlank() || value.trim().length() > 40) {
-            throw new IllegalArgumentException("장소 태그는 배경·시간대·스타일과 40자 이하의 값이어야 합니다.");
+        String message = "장소 태그는 배경·시간대·스타일과 40자 이하의 값이어야 합니다.";
+        if (category == null || category == PreferenceCategory.MOOD) {
+            throw new IllegalArgumentException(message);
         }
         this.category = category;
-        this.value = value.trim();
+        this.value = normalizeValue(value).orElseThrow(() -> new IllegalArgumentException(message));
+    }
+
+    /** 장소 태그 저장과 필터가 동일한 앞뒤 공백 및 길이 규칙을 사용한다. */
+    public static Optional<String> normalizeValue(String value) {
+        String normalized = value == null ? "" : value.strip();
+        if (normalized.isEmpty() || normalized.length() > 40
+                || normalized.codePoints().anyMatch(Character::isISOControl)) {
+            return Optional.empty();
+        }
+        return Optional.of(normalized);
     }
 
     @Override

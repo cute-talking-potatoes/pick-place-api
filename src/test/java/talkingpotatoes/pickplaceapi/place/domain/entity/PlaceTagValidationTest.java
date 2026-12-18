@@ -47,7 +47,7 @@ class PlaceTagValidationTest {
         List<PlaceTagRequest> tags = distinctTags(39);
         String maxLengthValue = "가".repeat(40);
         List<PlaceTagRequest> boundaryTags = Stream.concat(tags.stream(),
-                Stream.of(new PlaceTagRequest(PreferenceCategory.STYLE, " " + maxLengthValue + " ")))
+                Stream.of(new PlaceTagRequest(PreferenceCategory.STYLE, "\u3000" + maxLengthValue + "\u3000")))
                 .toList();
 
         Place place = new Place(createRequest(boundaryTags));

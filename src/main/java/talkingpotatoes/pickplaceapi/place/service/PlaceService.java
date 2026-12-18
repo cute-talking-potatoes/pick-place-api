@@ -282,11 +282,15 @@ public class PlaceService {
         if (values == null) {
             return List.of();
         }
-        if (values.size() > 40 || values.stream().anyMatch(value -> value == null
-                || value.isBlank() || value.trim().length() > 40)) {
-            throw new IllegalArgumentException("태그 필터는 분류당 최대 40개, 각 40자 이하로 입력해 주세요.");
+        String message = "태그 필터는 분류당 최대 40개, 각 40자 이하로 입력해 주세요.";
+        if (values.size() > 40) {
+            throw new IllegalArgumentException(message);
         }
-        return values.stream().map(String::trim).distinct().toList();
+        return values.stream()
+                .map(PlaceTag::normalizeValue)
+                .map(value -> value.orElseThrow(() -> new IllegalArgumentException(message)))
+                .distinct()
+                .toList();
     }
 
     private String searchPattern(String value) {

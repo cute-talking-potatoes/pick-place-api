@@ -182,6 +182,22 @@ class PlaceListIntegrationTest {
                 List.of(" "), null, null, "NEWEST", 0, 10));
     }
 
+    @Test
+    void 장소_태그_저장과_검색에서_전각_공백을_같은_기준으로_처리한다() {
+        placeRepository.saveAndFlush(new Place(new PlaceRequest("한강", "설명", "서울", null, null,
+                37.5, 127.0, List.of(
+                    new PlaceTagRequest(PreferenceCategory.BACKGROUND, "\u3000자연\u3000")))));
+
+        PlaceListResponse plain = placeService.findPlaceList(null, null,
+                List.of("자연"), null, null, "NEWEST", 0, 10);
+        PlaceListResponse padded = placeService.findPlaceList(null, null,
+                List.of("\u3000자연\u3000"), null, null, "NEWEST", 0, 10);
+
+        assertEquals(1, plain.totalElements());
+        assertEquals("자연", plain.items().get(0).tags().get(0).value());
+        assertEquals(plain.items(), padded.items());
+    }
+
     private Place savePlace(String name, String description, String address) {
         return placeRepository.saveAndFlush(new Place(new PlaceRequest(
                 name, description, address, null, null, 37.5, 127.0
