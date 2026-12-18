@@ -123,6 +123,7 @@ class PlaceListIntegrationTest {
         PlaceListResponse oldest = placeService.findPlaceList(null, null, "OLDEST", 0, 1);
         PlaceListResponse namePage = placeService.findPlaceList(null, null, "NAME", 1, 1);
 
+        String expectedCover = "/api/places/" + last.getPlSrl() + "/photos/" + firstPhotoId(last);
         assertAll(
                 () -> assertEquals(3, newest.totalElements()),
                 () -> assertEquals(3, newest.totalPages()),
@@ -131,7 +132,7 @@ class PlaceListIntegrationTest {
                 () -> assertEquals(first.getPlSrl(), oldest.items().get(0).plSrl()),
                 () -> assertNull(oldest.items().get(0).coverImageUrl()),
                 () -> assertEquals("나 장소", namePage.items().get(0).plNm()),
-                () -> assertEquals("/api/place/photos/" + firstPhotoId(last), newest.items().get(0).coverImageUrl())
+                () -> assertEquals(expectedCover, newest.items().get(0).coverImageUrl())
         );
     }
 

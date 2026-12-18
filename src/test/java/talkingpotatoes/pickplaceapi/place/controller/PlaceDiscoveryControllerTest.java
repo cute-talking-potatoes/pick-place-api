@@ -60,7 +60,7 @@ class PlaceDiscoveryControllerTest {
     void 목록_검색조건을_전달하고_페이지와_표지사진을_반환한다() throws Exception {
         PlaceListItemResponse item = new PlaceListItemResponse(
                 7L, "한강", "촬영 장소", "서울 영등포구", null, null, 37.5, 127.0,
-                "/api/place/photos/11"
+                "/api/places/7/photos/11"
         );
         given(placeService.findPlaceList("한강", "서울", null, null, null, "NAME", 1, 10))
                 .willReturn(new PlaceListResponse(List.of(item), 1, 10, 12, 2, false));
@@ -71,7 +71,7 @@ class PlaceDiscoveryControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.items[0].plSrl").value(7))
-                .andExpect(jsonPath("$.data.items[0].coverImageUrl").value("/api/place/photos/11"))
+                .andExpect(jsonPath("$.data.items[0].coverImageUrl").value("/api/places/7/photos/11"))
                 .andExpect(jsonPath("$.data.totalElements").value(12))
                 .andExpect(jsonPath("$.data.hasNext").value(false));
     }

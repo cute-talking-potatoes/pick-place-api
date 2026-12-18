@@ -6,10 +6,10 @@
 | --- | --- | --- |
 | `GET /api/places/search` | `keyword`(선택, 이름·설명·주소 부분 일치, 50자 이하), `region`(선택, 기본 주소 부분 일치, 50자 이하), `background`·`timeSlot`·`style`(선택, 분류당 반복값 최대 40개·값당 40자 이하), `sort`(`NEWEST`·`OLDEST`·`NAME`, 기본 `NEWEST`), `page`(기본 0), `size`(기본 20, 1~50) | `items`, `page`, `size`, `totalElements`, `totalPages`, `hasNext` |
 | `GET /api/places/recommendations` | 로그인 사용자의 저장 취향, `size`(기본 12, 1~50) | `items`, `reason` |
-| `GET /api/place/{plSrl}` | 장소 번호 | 기존 장소 상세 정보와 `photos` |
+| `GET /api/places/{plSrl}` | 장소 번호 | 기존 장소 상세 정보와 `photos` |
 | `GET /api/places/{plSrl}/reviews` | `page`(기본 0), `size`(기본 20, 1~100) | `content`, `page`, `size`, `totalElements`, `totalPages`, `hasNext` |
 
-목록의 각 항목은 `plSrl`, `plNm`, `plDesc`, `plAddr1`, `plAddr2`, `plCd`, `plLat`, `plLng`, `coverImageUrl`, `tags`를 반환한다. 상세 응답에도 `tags`를 포함한다. 표지 사진은 장소의 `photoFileSrl`이 가장 작은 사진이고, 사진이 없으면 `null`이다. `coverImageUrl`은 기존 `/api/place/photos/{photoFileSrl}` 경로다. 리뷰 항목은 `plReviewSrl`, `nickname`, `plReviewCont`, `plReviewRating`, `plVisitedAt`, `createdAt`을 반환한다. 리뷰는 `plReviewSts = ACTIVE`인 항목만 공개하며 상태가 `NULL`인 기존 데이터도 제외한다. 없는 장소는 기존 `ERR_PLACE_NOT_FOUND` 응답을 따른다.
+목록의 각 항목은 `plSrl`, `plNm`, `plDesc`, `plAddr1`, `plAddr2`, `plCd`, `plLat`, `plLng`, `coverImageUrl`, `tags`를 반환한다. 상세 응답에도 `tags`를 포함한다. 표지 사진은 장소의 `photoFileSrl`이 가장 작은 사진이고, 사진이 없으면 `null`이다. `coverImageUrl`은 `/api/places/{plSrl}/photos/{photoFileSrl}` 경로다. 리뷰 항목은 `plReviewSrl`, `nickname`, `plReviewCont`, `plReviewRating`, `plVisitedAt`, `createdAt`을 반환한다. 리뷰는 `plReviewSts = ACTIVE`인 항목만 공개하며 상태가 `NULL`인 기존 데이터도 제외한다. 없는 장소는 기존 `ERR_PLACE_NOT_FOUND` 응답을 따른다.
 
 ## 장소 태그·취향 추천
 

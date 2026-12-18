@@ -2,6 +2,7 @@ package talkingpotatoes.pickplaceapi.place.controller;
 
 import static talkingpotatoes.pickplaceapi.global.api.SuccessCode.*;
 
+import java.net.URI;
 import java.util.List;
 
 import org.springframework.core.io.Resource;
@@ -13,8 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -36,27 +37,38 @@ import talkingpotatoes.pickplaceapi.place.service.PlaceService;
  */
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/place")
+@RequestMapping("/api/places")
 public class PlaceController {
 
     private final PlaceService placeService;
 
-    @PostMapping("/map")
-    public ResponseEntity<ApiResponse<List<PlaceMarkerResponse>>> findPlacesInMap(@RequestBody MapBound mapBound) {
+    /** 지도 화면 사각형 영역 안의 장소 마커를 조회한다. 좌표 검증은 MapBound 생성자가 맡는다. */
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<PlaceMarkerResponse>>> findPlacesInMap(
+            @RequestParam Double swLat,
+            @RequestParam Double swLng,
+            @RequestParam Double neLat,
+            @RequestParam Double neLng
+    ) {
+        MapBound mapBound = new MapBound(swLat, swLng, neLat, neLng);
         return ApiResponse.ok(SUC_PLACE_FIND, placeService.findPlacesInMap(mapBound));
     }
 
+    /** 장소 상세를 조회한다. */
     @GetMapping("/{plSrl}")
     public ResponseEntity<ApiResponse<PlaceDetailResponse>> findPlaceDetail(@PathVariable Long plSrl) {
         return ApiResponse.ok(SUC_PLACE_FIND, placeService.findPlaceDetail(plSrl));
     }
 
+    /** 장소를 등록하고 201 Created와 생성된 장소 경로(Location)를 돌려준다. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<PlaceCreateResponse>> createPlace(
             @RequestPart("request") PlaceRequest request,
             @RequestPart(value = "files", required = false) List<MultipartFile> files
     ) {
-        return ApiResponse.ok(SUC_PLACE_CREATE, placeService.createPlace(request, files));
+        PlaceCreateResponse response = placeService.createPlace(request, files);
+        URI location = URI.create("/api/places/" + response.plSrl());
+        return ApiResponse.created(location, SUC_PLACE_CREATE, response);
     }
 
     @PatchMapping(value = "/{plSrl}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -86,10 +98,14 @@ public class PlaceController {
         return ApiResponse.ok(SUC_PLACE_PHOTO_DELETE);
     }
 
-    @GetMapping("/photos/{photoFileSrl}")
-    public ResponseEntity<Resource> displayPhoto(@PathVariable Long photoFileSrl) {
+    /** 장소에 속한 사진 한 장을 이미지로 내려준다. 다른 장소의 사진 번호면 404. */
+    @GetMapping("/{plSrl}/photos/{photoFileSrl}")
+    public ResponseEntity<Resource> displayPhoto(
+            @PathVariable Long plSrl,
+            @PathVariable Long photoFileSrl
+    ) {
         HttpHeaders headers = new HttpHeaders();
-        Resource resource = placeService.displayPhoto(photoFileSrl, headers);
+        Resource resource = placeService.displayPhoto(plSrl, photoFileSrl, headers);
 
         return ResponseEntity.ok()
                 .headers(headers)
