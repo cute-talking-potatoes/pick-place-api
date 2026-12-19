@@ -80,9 +80,13 @@ public class PlaceRecommendationService {
     }
 
     private Map<Long, PhotoFile> coverPhotos(List<Place> places) {
+        if (places.isEmpty()) {
+            return Map.of();
+        }
+
         Map<Long, PhotoFile> covers = new HashMap<>();
-        for (PhotoFile photo : photoFileRepository.findByPlaceInWithFile(places)) {
-            covers.putIfAbsent(photo.getPlace().getPlSrl(), photo);
+        for (PhotoFile photo : photoFileRepository.findCoverPhotosByPlaceIn(places)) {
+            covers.put(photo.getPlace().getPlSrl(), photo);
         }
         return covers;
     }

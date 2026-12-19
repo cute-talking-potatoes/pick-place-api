@@ -19,6 +19,10 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import jakarta.persistence.EntityManager;
+import talkingpotatoes.pickplaceapi.file.domain.entity.File;
+import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
+import talkingpotatoes.pickplaceapi.file.repository.FileRepository;
+import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
 import talkingpotatoes.pickplaceapi.global.security.SpringSecurityAuditorAware;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
@@ -54,6 +58,10 @@ class PlaceRecommendationIntegrationTest {
     private UserDetailsRepository userDetailsRepository;
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    private FileRepository fileRepository;
+    @Autowired
+    private PhotoFileRepository photoFileRepository;
     @MockitoBean
     private UserInfoProvider userInfoProvider;
 
@@ -103,6 +111,34 @@ class PlaceRecommendationIntegrationTest {
         assertEquals(3, limited.items().get(0).matchingTags().size());
         assertEquals(3, all.items().size());
         assertTrue(all.items().stream().noneMatch(item -> item.plNm().equals("일치 없음")));
+    }
+
+    @Test
+    void 추천도_첫_사진을_표지로_반환한다() {
+        savePreferences(new Preference(PreferenceCategory.BACKGROUND, "자연"));
+        Place place = savePlace("공원", tags(tag(PreferenceCategory.BACKGROUND, "자연")));
+        Long cover = savePhoto(place, "first.jpg");
+        savePhoto(place, "second.jpg");
+
+        PlaceRecommendationResponse result = recommendationService.recommend(1);
+
+        assertEquals(1, result.items().size());
+        assertEquals("/api/places/" + place.getPlSrl() + "/photos/" + cover,
+                result.items().get(0).coverImageUrl());
+    }
+
+    private Long savePhoto(Place place, String name) {
+        File file = fileRepository.save(File.builder()
+                .user(user)
+                .fileNm(name)
+                .fileSrc("/not-used/" + name)
+                .fileExtension(".jpg")
+                .uploadedAt(LocalDateTime.now())
+                .fileManageSrl(name)
+                .fileSeq(1L)
+                .build());
+        return photoFileRepository.saveAndFlush(PhotoFile.builder()
+                .file(file).user(user).place(place).build()).getPhotoFileSrl();
     }
 
     @Test

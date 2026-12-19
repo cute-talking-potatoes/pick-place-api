@@ -137,6 +137,28 @@ class PlaceListIntegrationTest {
     }
 
     @Test
+    void 표지_쿼리는_요청된_장소별_첫_사진만_반환한다() {
+        Place cafe = savePlace("카페", "설명", "서울");
+        Place park = savePlace("공원", "설명", "서울");
+        Place noPhoto = savePlace("사진 없는 장소", "설명", "서울");
+        Place excluded = savePlace("다른 페이지의 장소", "설명", "서울");
+        photoFileRepository.saveAndFlush(PhotoFile.builder().place(cafe).build());
+        Long cafeCover = savePhoto(cafe, "cafe-first.jpg").getPhotoFileSrl();
+        Long parkCover = savePhoto(park, "park-first.jpg").getPhotoFileSrl();
+        savePhoto(excluded, "excluded.jpg");
+        savePhoto(cafe, "cafe-second.jpg");
+        savePhoto(park, "park-second.jpg");
+
+        List<Long> result = photoFileRepository.findCoverPhotosByPlaceIn(List.of(cafe, park, noPhoto))
+                .stream()
+                .map(PhotoFile::getPhotoFileSrl)
+                .sorted()
+                .toList();
+
+        assertEquals(List.of(cafeCover, parkCover), result);
+    }
+
+    @Test
     void 범위밖_페이지와_지원하지않는_정렬은_거부한다() {
         assertThrows(IllegalArgumentException.class,
                 () -> placeService.findPlaceList(null, null, "NEWEST", -1, 20));
@@ -204,7 +226,7 @@ class PlaceListIntegrationTest {
         )));
     }
 
-    private void savePhoto(Place place, String name) {
+    private PhotoFile savePhoto(Place place, String name) {
         User user = userRepository.findByUserId("writer").orElseGet(() -> userRepository.save(
                 User.createLocalUser("writer", "writer@example.com", "hash", "작성자", LocalDateTime.now())
         ));
@@ -217,7 +239,7 @@ class PlaceListIntegrationTest {
                 .fileManageSrl(UUID.randomUUID().toString())
                 .fileSeq(1L)
                 .build());
-        photoFileRepository.saveAndFlush(PhotoFile.builder()
+        return photoFileRepository.saveAndFlush(PhotoFile.builder()
                 .file(file)
                 .user(user)
                 .place(place)

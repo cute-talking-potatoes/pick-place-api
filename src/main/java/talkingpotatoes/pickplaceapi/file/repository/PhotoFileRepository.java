@@ -39,6 +39,22 @@ public interface PhotoFileRepository extends JpaRepository<PhotoFile, Long> {
             """)
     List<PhotoFile> findByPlaceInWithFile(@Param("places") List<Place> places);
 
+    /** 파일이 연결된 사진 중 장소마다 사진 ID가 가장 작은 행만 읽는다. */
+    @Query("""
+                SELECT pf
+                FROM PhotoFile pf
+                JOIN FETCH pf.file
+                JOIN FETCH pf.place
+                WHERE pf.photoFileSrl IN (
+                    SELECT MIN(candidate.photoFileSrl)
+                    FROM PhotoFile candidate
+                    JOIN candidate.file
+                    WHERE candidate.place IN :places
+                    GROUP BY candidate.place.plSrl
+                )
+            """)
+    List<PhotoFile> findCoverPhotosByPlaceIn(@Param("places") List<Place> places);
+
     @Query("""
                 SELECT pf
                 FROM PhotoFile pf

@@ -234,8 +234,8 @@ public class PlaceService {
         }
 
         Map<Long, PhotoFile> coverPhotos = new HashMap<>();
-        for (PhotoFile photoFile : photoFileRepository.findByPlaceInWithFile(places)) {
-            coverPhotos.putIfAbsent(photoFile.getPlace().getPlSrl(), photoFile);
+        for (PhotoFile photoFile : photoFileRepository.findCoverPhotosByPlaceIn(places)) {
+            coverPhotos.put(photoFile.getPlace().getPlSrl(), photoFile);
         }
         return coverPhotos;
     }
