@@ -2,17 +2,30 @@ package talkingpotatoes.pickplaceapi.place.service;
 
 import static talkingpotatoes.pickplaceapi.global.exception.ExceptionCode.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import talkingpotatoes.pickplaceapi.file.domain.entity.PhotoFile;
 import talkingpotatoes.pickplaceapi.file.repository.PhotoFileRepository;
@@ -22,12 +35,16 @@ import talkingpotatoes.pickplaceapi.global.exception.FileException;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.global.security.UserInfoProvider;
 import talkingpotatoes.pickplaceapi.place.domain.entity.Place;
+import talkingpotatoes.pickplaceapi.place.domain.entity.PlaceTag;
 import talkingpotatoes.pickplaceapi.place.dto.MapBound;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceCreateResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceDetailResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceListItemResponse;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceListResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceMarkerResponse;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
 import talkingpotatoes.pickplaceapi.place.repository.PlaceRepository;
+import talkingpotatoes.pickplaceapi.user.domain.PreferenceCategory;
 
 /**
  * 장소 서비스
@@ -124,6 +141,37 @@ public class PlaceService {
     }
 
     /**
+     * 장소 목록 조회. 사진은 조회된 페이지의 장소에 대해서만 한 번에 읽는다.
+     */
+    @Transactional(readOnly = true)
+    public PlaceListResponse findPlaceList(String keyword, String region, String sort, int page, int size) {
+        return findPlaceList(keyword, region, null, null, null, sort, page, size);
+    }
+
+    /** 카테고리 안에서는 OR, 다른 카테고리 사이에서는 AND로 태그를 필터링한다. */
+    @Transactional(readOnly = true)
+    public PlaceListResponse findPlaceList(String keyword, String region, List<String> background,
+                                           List<String> timeSlot, List<String> style,
+                                           String sort, int page, int size) {
+        if (page < 0 || size < 1 || size > 50 || (long) page * size >= Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("page는 0 이상, size는 1~50으로 입력해 주세요.");
+        }
+
+        Page<Place> places = placeRepository.findAll(
+                listFilter(searchPattern(keyword), searchPattern(region), normalizeTagValues(background),
+                        normalizeTagValues(timeSlot), normalizeTagValues(style)),
+                PageRequest.of(page, size, listSort(sort))
+        );
+        Map<Long, PhotoFile> coverPhotos = findCoverPhotosByPlace(places.getContent());
+        List<PlaceListItemResponse> items = places.getContent().stream()
+                .map(place -> new PlaceListItemResponse(place, coverPhotos.get(place.getPlSrl())))
+                .toList();
+
+        return new PlaceListResponse(items, page, size, places.getTotalElements(),
+                places.getTotalPages(), places.hasNext());
+    }
+
+    /**
      * 장소 상세 조회
      * <pre>
      *  - 락 없이 조회한다. (읽기 전용 트랜잭션)
@@ -178,5 +226,95 @@ public class PlaceService {
 
         return photoFileRepository.findByPlaceInWithFile(places).stream()
                 .collect(Collectors.groupingBy(photoFile -> photoFile.getPlace().getPlSrl()));
+    }
+
+    private Map<Long, PhotoFile> findCoverPhotosByPlace(List<Place> places) {
+        if (places.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Long, PhotoFile> coverPhotos = new HashMap<>();
+        for (PhotoFile photoFile : photoFileRepository.findCoverPhotosByPlaceIn(places)) {
+            coverPhotos.put(photoFile.getPlace().getPlSrl(), photoFile);
+        }
+        return coverPhotos;
+    }
+
+    private Specification<Place> listFilter(String keywordPattern, String regionPattern,
+                                            List<String> background, List<String> timeSlot, List<String> style) {
+        return (root, query, builder) -> {
+            List<Predicate> conditions = new ArrayList<>();
+            if (keywordPattern != null) {
+                conditions.add(builder.or(
+                        builder.like(builder.lower(root.get("plNm")), keywordPattern, '!'),
+                        builder.like(builder.lower(root.get("plDesc")), keywordPattern, '!'),
+                        builder.like(builder.lower(root.get("plAddr1")), keywordPattern, '!'),
+                        builder.like(builder.lower(root.get("plAddr2")), keywordPattern, '!')
+                ));
+            }
+            if (regionPattern != null) {
+                conditions.add(builder.like(builder.lower(root.get("plAddr1")), regionPattern, '!'));
+            }
+            if (!background.isEmpty()) {
+                conditions.add(hasTag(root, query, builder, PreferenceCategory.BACKGROUND, background));
+            }
+            if (!timeSlot.isEmpty()) {
+                conditions.add(hasTag(root, query, builder, PreferenceCategory.TIME_SLOT, timeSlot));
+            }
+            if (!style.isEmpty()) {
+                conditions.add(hasTag(root, query, builder, PreferenceCategory.STYLE, style));
+            }
+            return builder.and(conditions.toArray(Predicate[]::new));
+        };
+    }
+
+    private Predicate hasTag(Root<Place> root, CriteriaQuery<?> query, CriteriaBuilder builder,
+                             PreferenceCategory category, List<String> values) {
+        Subquery<Long> subquery = query.subquery(Long.class);
+        Root<Place> correlated = subquery.correlate(root);
+        Join<Place, PlaceTag> tag = correlated.join("tags");
+        subquery.select(builder.literal(1L)).where(
+                builder.equal(tag.get("category"), category), tag.get("value").in(values));
+        return builder.exists(subquery);
+    }
+
+    private List<String> normalizeTagValues(List<String> values) {
+        if (values == null) {
+            return List.of();
+        }
+        String message = "태그 필터는 분류당 최대 40개, 각 40자 이하로 입력해 주세요.";
+        if (values.size() > 40) {
+            throw new IllegalArgumentException(message);
+        }
+        return values.stream()
+                .map(PlaceTag::normalizeValue)
+                .map(value -> value.orElseThrow(() -> new IllegalArgumentException(message)))
+                .distinct()
+                .toList();
+    }
+
+    private String searchPattern(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String normalized = value.strip();
+        if (normalized.length() > 50) {
+            throw new IllegalArgumentException("검색어와 지역은 50자 이하로 입력해 주세요.");
+        }
+        String escaped = normalized.toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + escaped + "%";
+    }
+
+    private Sort listSort(String value) {
+        String normalized = value == null ? "NEWEST" : value.strip().toUpperCase(Locale.ROOT);
+        return switch (normalized) {
+            case "NEWEST" -> Sort.by(Sort.Order.desc("plSrl"));
+            case "OLDEST" -> Sort.by(Sort.Order.asc("plSrl"));
+            case "NAME" -> Sort.by(Sort.Order.asc("plNm"), Sort.Order.asc("plSrl"));
+            default -> throw new IllegalArgumentException("sort는 NEWEST, OLDEST, NAME 중 하나여야 합니다.");
+        };
     }
 }

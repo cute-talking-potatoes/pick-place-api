@@ -1,6 +1,15 @@
 package talkingpotatoes.pickplaceapi.place.domain.entity;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import org.hibernate.annotations.BatchSize;
+
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -9,6 +18,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,6 +26,7 @@ import talkingpotatoes.pickplaceapi.global.domain.entity.BaseEntity;
 import talkingpotatoes.pickplaceapi.global.exception.ExceptionCode;
 import talkingpotatoes.pickplaceapi.global.exception.PlaceException;
 import talkingpotatoes.pickplaceapi.place.dto.PlaceRequest;
+import talkingpotatoes.pickplaceapi.place.dto.PlaceTagRequest;
 
 /**
  * 위치 엔티티
@@ -64,6 +75,13 @@ public class Place extends BaseEntity {
     @Column(name = "pl_lng")
     private Double plLng; // 경도
 
+    @ElementCollection
+    @BatchSize(size = 50)
+    @CollectionTable(name = "tb_place_tag", joinColumns = @JoinColumn(name = "pl_srl"),
+            uniqueConstraints = @UniqueConstraint(name = "uk_place_tag",
+                    columnNames = {"pl_srl", "preference_category", "preference_type"}))
+    private Set<PlaceTag> tags = new LinkedHashSet<>();
+
     public Place(PlaceRequest request) {
         validCheck(request);
         // this.prefer = prefer; TODO: 취향 추가하기
@@ -74,6 +92,7 @@ public class Place extends BaseEntity {
         this.plCd = request.getPlCd();
         this.plLat = request.getPlLat();
         this.plLng = request.getPlLng();
+        replaceTags(request.getTags());
     }
 
     public void validCheck(PlaceRequest request) {
@@ -133,6 +152,30 @@ public class Place extends BaseEntity {
             isValidLongitude(request.getPlLng());
             this.plLng = request.getPlLng();
         }
+        if (request.getTags() != null) {
+            replaceTags(request.getTags());
+        }
+    }
+
+    public Set<PlaceTag> getTags() {
+        return Collections.unmodifiableSet(tags);
+    }
+
+    private void replaceTags(List<PlaceTagRequest> requests) {
+        if (requests == null) {
+            return;
+        }
+        if (requests.size() > 40) {
+            throw new IllegalArgumentException("장소 태그는 최대 40개까지 등록할 수 있습니다.");
+        }
+        Set<PlaceTag> replacements = new LinkedHashSet<>();
+        for (PlaceTagRequest request : requests) {
+            if (request == null || !replacements.add(request.toEntity())) {
+                throw new IllegalArgumentException("장소 태그에 중복 또는 빈 항목이 있습니다.");
+            }
+        }
+        tags.clear();
+        tags.addAll(replacements);
     }
 
     private static String blankToNull(String value) {

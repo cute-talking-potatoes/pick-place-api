@@ -1,5 +1,7 @@
 package talkingpotatoes.pickplaceapi.place.dto;
 
+import java.util.List;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,4 +23,11 @@ public class PlaceRequest {
     private String plCd; // 위치 우편번호
     private Double plLat; // 위도
     private Double plLng; // 경도
+    private List<PlaceTagRequest> tags; // 배경·시간대·스타일 태그
+
+    /** 기존 7개 장소 필드만 전달하는 호출과의 호환성을 유지한다. */
+    public PlaceRequest(String plNm, String plDesc, String plAddr1, String plAddr2,
+                        String plCd, Double plLat, Double plLng) {
+        this(plNm, plDesc, plAddr1, plAddr2, plCd, plLat, plLng, null);
+    }
 }

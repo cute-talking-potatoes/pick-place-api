@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,7 +19,7 @@ import talkingpotatoes.pickplaceapi.place.dto.MapBound;
  * @author : 박지혁
  * @since : 2026/06/21
  */
-public interface PlaceRepository extends JpaRepository<Place, Long> {
+public interface PlaceRepository extends JpaRepository<Place, Long>, JpaSpecificationExecutor<Place> {
 
     @Query("""
                 SELECT DISTINCT p
@@ -28,6 +29,22 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
                 ORDER BY p.plSrl DESC
             """)
     List<Place> findVisiblePlacesInBounds(@Param("bound") MapBound bound);
+
+    /** 사용자 취향과 장소 태그가 정확히 일치하는 개수로 후보를 정렬한다. */
+    @Query(value = """
+            SELECT tag.pl_srl, COUNT(*) AS match_count
+            FROM tb_place_tag tag
+            JOIN tb_preference preference
+              ON preference.preference_category = tag.preference_category
+             AND preference.preference_type = tag.preference_type
+            JOIN tb_user_details details ON details.user_dtl_srl = preference.user_details_srl
+            WHERE details.user_srl = :userSrl
+              AND tag.preference_category IN ('BACKGROUND', 'TIME_SLOT', 'STYLE')
+            GROUP BY tag.pl_srl
+            ORDER BY match_count DESC, tag.pl_srl DESC
+            LIMIT :size
+            """, nativeQuery = true)
+    List<Object[]> findRecommendationScores(@Param("userSrl") Long userSrl, @Param("size") int size);
 
     /**
      * 장소를 쓰기 락(SELECT ... FOR UPDATE)으로 조회한다.
